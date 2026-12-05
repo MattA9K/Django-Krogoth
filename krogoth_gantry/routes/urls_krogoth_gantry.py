@@ -37,6 +37,9 @@ urlpatterns = [
     path('api/studio/kapps/<str:name>/', kapp_api.StudioKAppDetailView.as_view(), name='krogoth_studio_kapp'),
     path('api/studio/categories/', kapp_api.StudioCategoryListView.as_view(), name='krogoth_studio_categories'),
 
+    # Krogoth Chat (the Chat KApp); its websocket is /ws/chat/
+    path('chat/', include('krogoth_gantry.routes.urls_chat')),
+
     # Krogoth 1.x (AngularJS) endpoints
     re_path(r'^DynamicJavaScriptInjector/',
         front_injector.DynamicJavaScriptInjector.as_view(),

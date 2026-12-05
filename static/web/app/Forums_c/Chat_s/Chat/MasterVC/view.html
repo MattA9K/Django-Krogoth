@@ -1,0 +1,259 @@
+<div class="chat">
+  <!-- Conversations -->
+  <aside class="sidebar" [class.collapsed]="narrow() && showingConversation()">
+    <div class="sidebar-head">
+      <h1 class="flex-auto text-2xl font-bold tracking-tight">Chat</h1>
+      <span class="status" [attr.data-status]="status()" [matTooltip]="status() === 'online' ? 'Connected' : status() === 'connecting' ? 'Connecting...' : 'Disconnected, retrying'">
+        <span class="status-dot"></span>
+        {{ status() === 'online' ? 'Live' : status() === 'connecting' ? 'Connecting' : 'Offline' }}
+      </span>
+      <button mat-icon-button aria-label="New message" matTooltip="New message" (click)="startPicking()">
+        <mat-icon svgIcon="square-pen" />
+      </button>
+    </div>
+
+    @if (picking()) {
+      <div class="picker">
+        <div class="flex items-center gap-1 px-3 pb-2">
+          <button mat-icon-button aria-label="Cancel" (click)="picking.set(false)">
+            <mat-icon svgIcon="arrow-left" />
+          </button>
+          <span class="font-medium">New message</span>
+        </div>
+        <div class="px-4 pb-2">
+          <mat-form-field class="w-full" subscriptSizing="dynamic">
+            <mat-icon matPrefix svgIcon="search" />
+            <input matInput placeholder="Find a member" [(ngModel)]="userSearch" />
+          </mat-form-field>
+        </div>
+        <div class="list">
+          @for (user of pickable(); track user.id) {
+            <button type="button" class="row" (click)="openUser(user)">
+              <span class="avatar" [style.background]="avatarColor(user.username)">
+                {{ initials(user.username) }}
+                @if (user.online) {
+                  <span class="presence"></span>
+                }
+              </span>
+              <span class="row-main">
+                <span class="row-title">{{ user.username }}</span>
+                <span class="row-sub">{{ user.online ? 'Online' : 'Offline' }}</span>
+              </span>
+            </button>
+          } @empty {
+            <div class="empty-note">No members match "{{ userSearch() }}".</div>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="list">
+        <div class="section-label">Channels</div>
+        <button type="button" class="row" [class.active]="active() === 'lobby'" (click)="open('lobby')">
+          <span class="avatar channel"><mat-icon svgIcon="hash" /></span>
+          <span class="row-main">
+            <span class="row-title">General</span>
+            <span class="row-sub">{{ onlineUsers().length }} online · everyone is here</span>
+          </span>
+          @if (lobbyUnread()) {
+            <span class="badge">{{ lobbyUnread() > 99 ? '99+' : lobbyUnread() }}</span>
+          }
+        </button>
+
+        <div class="section-label">Direct messages</div>
+        @for (c of conversations(); track c.user.id) {
+          <button
+            type="button"
+            class="row"
+            [class.active]="active() === 'dm:' + c.user.id"
+            [class.unread]="c.unread"
+            (click)="open('dm:' + c.user.id)"
+          >
+            <span class="avatar" [style.background]="avatarColor(c.user.username)">
+              {{ initials(c.user.username) }}
+              @if (isOnline(c.user.id)) {
+                <span class="presence"></span>
+              }
+            </span>
+            <span class="row-main">
+              <span class="row-title">{{ c.user.username }}</span>
+              <span class="row-sub">{{ preview(c) }}</span>
+            </span>
+            <span class="row-meta">
+              <span class="row-time">{{ shortTime(c.last_message.date) }}</span>
+              @if (c.unread) {
+                <span class="badge">{{ c.unread > 99 ? '99+' : c.unread }}</span>
+              }
+            </span>
+          </button>
+        } @empty {
+          <div class="empty-note">
+            No direct messages yet.
+            <button mat-button (click)="startPicking()">Message someone</button>
+          </div>
+        }
+      </div>
+    }
+  </aside>
+
+  <!-- Conversation -->
+  <section class="conversation" [class.collapsed]="narrow() && !showingConversation()">
+    <header class="conversation-head">
+      @if (narrow()) {
+        <button mat-icon-button aria-label="Back to conversations" (click)="back()">
+          <mat-icon svgIcon="arrow-left" />
+          @if (dmUnread() + lobbyUnread()) {
+            <span class="back-dot"></span>
+          }
+        </button>
+      }
+      @if (activeUser(); as user) {
+        <span class="avatar" [style.background]="avatarColor(user.username)">
+          {{ initials(user.username) }}
+          @if (isOnline(user.id)) {
+            <span class="presence"></span>
+          }
+        </span>
+        <div class="min-w-0 flex-auto">
+          <div class="truncate font-semibold">{{ user.username }}</div>
+          <div class="text-sm text-neutral-500">{{ isOnline(user.id) ? 'Online' : 'Offline' }} · Direct message</div>
+        </div>
+      } @else {
+        <span class="avatar channel"><mat-icon svgIcon="hash" /></span>
+        <div class="min-w-0 flex-auto">
+          <div class="truncate font-semibold">General</div>
+          <div class="text-sm text-neutral-500">The lobby every member joins · {{ onlineUsers().length }} online</div>
+        </div>
+        @if (!narrow()) {
+          <button
+            mat-icon-button
+            aria-label="Members online"
+            [matTooltip]="showMembers() ? 'Hide members' : 'Show members'"
+            [class.toggled]="showMembers()"
+            (click)="toggleMembers()"
+          >
+            <mat-icon svgIcon="users" />
+          </button>
+        }
+      }
+    </header>
+
+    @if (status() === 'offline') {
+      <div class="banner" role="status">
+        <mat-icon svgIcon="wifi-off" />
+        <span class="flex-auto">Connection lost. New messages will appear when it is back.</span>
+        <button mat-button (click)="reconnectNow()">Retry now</button>
+      </div>
+    }
+    @if (error(); as message) {
+      <div class="banner error" role="alert">{{ message }}</div>
+    }
+    @if (loadingMessages()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    <div class="messages">
+      @if (hasMore()) {
+        <div class="flex justify-center py-3">
+          <button mat-stroked-button [disabled]="loadingOlder()" (click)="loadOlder()">
+            {{ loadingOlder() ? 'Loading...' : 'Load older messages' }}
+          </button>
+        </div>
+      }
+
+      @if (!loadingMessages() && !messages().length) {
+        <div class="welcome">
+          @if (activeUser(); as user) {
+            <span class="avatar xl" [style.background]="avatarColor(user.username)">{{ initials(user.username) }}</span>
+            <h2>{{ user.username }}</h2>
+            <p>This is the beginning of your direct messages with {{ user.username }}. Only the two of you can see them.</p>
+          } @else {
+            <span class="avatar channel xl"><mat-icon svgIcon="hash" /></span>
+            <h2>Welcome to General</h2>
+            <p>Everyone who signs in lands here. Say hello!</p>
+          }
+        </div>
+      }
+
+      @for (row of rows(); track row.key) {
+        @if (row.kind === 'day') {
+          <div class="day"><span>{{ row.label }}</span></div>
+        } @else {
+          <div class="message" [class.mine]="row.mine" [class.grouped]="row.grouped">
+            @if (!row.mine) {
+              @if (row.grouped) {
+                <span class="avatar-spacer"></span>
+              } @else {
+                <button
+                  type="button"
+                  class="avatar small"
+                  [style.background]="avatarColor(row.message.sender.username)"
+                  [matTooltip]="'Message ' + row.message.sender.username"
+                  (click)="openUser(row.message.sender)"
+                >
+                  {{ initials(row.message.sender.username) }}
+                </button>
+              }
+            }
+            <div class="bubble-wrap">
+              @if (!row.grouped && !row.mine && active() === 'lobby') {
+                <div class="sender">{{ row.message.sender.username }}</div>
+              }
+              <div class="bubble" [matTooltip]="row.date | date: 'EEEE, MMM d, y, h:mm a'" matTooltipPosition="left">
+                <span class="text">{{ row.message.text }}</span>
+                <span class="time">{{ row.date | date: 'h:mm a' }}</span>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="typing" [class.visible]="typingText()">
+      @if (typingText()) {
+        <span class="dots"><i></i><i></i><i></i></span>
+        {{ typingText() }}
+      }
+    </div>
+
+    <form class="composer" (ngSubmit)="send()">
+      <textarea
+        rows="1"
+        [attr.maxlength]="maxLength()"
+        [placeholder]="activeUser() ? 'Message ' + activeUser().username : 'Message #General'"
+        aria-label="Message"
+        name="draft"
+        [(ngModel)]="draft"
+        (input)="onComposerInput()"
+        (keydown)="onComposerKeydown($event)"
+      ></textarea>
+      <button
+        mat-icon-button
+        type="submit"
+        class="send"
+        aria-label="Send"
+        [disabled]="!draft().trim()"
+      >
+        <mat-icon svgIcon="send-horizontal" />
+      </button>
+    </form>
+    <div class="hint">Enter to send · Shift + Enter for a new line</div>
+  </section>
+
+  <!-- Members online (General, wide screens) -->
+  @if (wide() && showMembers() && active() === 'lobby') {
+    <aside class="members">
+      <div class="section-label">Online · {{ onlineUsers().length }}</div>
+      @for (user of onlineUsers(); track user.id) {
+        <button type="button" class="row compact" [disabled]="user.isMe" (click)="openUser(user)">
+          <span class="avatar small" [style.background]="avatarColor(user.username)">
+            {{ initials(user.username) }}
+            <span class="presence"></span>
+          </span>
+          <span class="row-title">{{ user.username }}{{ user.isMe ? ' (you)' : '' }}</span>
+        </button>
+      } @empty {
+        <div class="empty-note">Nobody else is here right now.</div>
+      }
+    </aside>
+  }
+</div>
