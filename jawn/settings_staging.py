@@ -235,7 +235,11 @@ try:
     v1 = ''
     v2 = ''
     v3 = ''
+    # Added to the git commit count so the version reached 2.0.0 with the
+    # Krogoth 2 release (Angular frontend, Django 5.2), at commit 1067.
+    VERSION_OFFSET = 933
     total_commits = int(subprocess.check_output(bash_cmd).decode('utf-8').removesuffix('\n'))
+    total_commits += VERSION_OFFSET
     if total_commits >= 1000:
         as_str = str(total_commits)
         v1 = as_str[:1]
