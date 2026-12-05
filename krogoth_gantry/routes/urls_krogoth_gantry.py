@@ -1,4 +1,4 @@
-from django.conf.urls import url, include
+from django.urls import include, re_path
 from krogoth_gantry.views.middleware import viewseditor, front_injector
 from rest_framework.routers import DefaultRouter
 from krogoth_gantry.views.middleware.viewsets import KrogothGantryMasterViewControllerViewSet, KrogothGantrySlaveViewControllerViewSet, \
@@ -9,6 +9,7 @@ from krogoth_gantry.views import included_html_js_views
 from django.urls import path
 
 from krogoth_gantry.views import manager_filesystem, manager_tasks
+from krogoth_gantry.views import kapp_api
 #####   THIS WAS FORMALLY URLS_MVC_AND_IDE.PY
 
 
@@ -29,28 +30,36 @@ routerUncommitedSQL = DefaultRouter()
 routerUncommitedSQL.register(r'UncommitedSQL', manager_tasks.UncommitedSQLViewSet)
 
 urlpatterns = [
-    url(r'^DynamicJavaScriptInjector/',
+    # JSON API used by the Angular frontend (krogoth_frontend/)
+    path('api/manifest/', kapp_api.ManifestView.as_view(), name='krogoth_manifest'),
+    path('api/kapps/<str:name>/', kapp_api.KAppDetailView.as_view(), name='krogoth_kapp'),
+    path('api/studio/kapps/', kapp_api.StudioKAppListView.as_view(), name='krogoth_studio_kapps'),
+    path('api/studio/kapps/<str:name>/', kapp_api.StudioKAppDetailView.as_view(), name='krogoth_studio_kapp'),
+    path('api/studio/categories/', kapp_api.StudioCategoryListView.as_view(), name='krogoth_studio_categories'),
+
+    # Krogoth 1.x (AngularJS) endpoints
+    re_path(r'^DynamicJavaScriptInjector/',
         front_injector.DynamicJavaScriptInjector.as_view(),
         name='DynamicJavaScriptInjector'),
-    url(r'^DynamicHTMLInjector/',
+    re_path(r'^DynamicHTMLInjector/',
         front_injector.DynamicHTMLInjector.as_view(),
         name='DynamicHTMLInjector'),
-    url(r'^DynamicHTMLSlaveInjector/',
+    re_path(r'^DynamicHTMLSlaveInjector/',
         front_injector.DynamicHTMLSlaveInjector.as_view(),
         name='Dynamic HTML Slave Injector'),
-    url(r'^MasterViewControllerEditorList/',
+    re_path(r'^MasterViewControllerEditorList/',
         viewseditor.MasterViewControllerEditorListView.as_view(),
         name='Master View Controller Editor List'),
-    url(r'^MasterViewControllerEditorDetail/',
+    re_path(r'^MasterViewControllerEditorDetail/',
         viewseditor.MasterViewControllerEditorDetailView.as_view(),
         name='Master View Controller Editor Detail'),
-    url(r'^SlaveViewControllerEditorList/',
+    re_path(r'^SlaveViewControllerEditorList/',
         viewseditor.SlaveViewControllerEditorListView.as_view(),
         name='Slave View Controller Editor List'),
-    url(r'^SlaveViewControllerEditorDetail/',
+    re_path(r'^SlaveViewControllerEditorDetail/',
         viewseditor.SlaveViewControllerEditorDetailView.as_view(),
         name='Slave View Controller Editor Detail'),
-    url(r'^viewsets/', include(router.urls)),
+    re_path(r'^viewsets/', include(router.urls)),
 
     path('KrogothAdministration/', include(routerUncommitedSQL.urls)),
 

@@ -9,33 +9,56 @@ ALLOWED_HOSTS = ['*']
 
 
 
-SESSION_REDIS_HOST = ''
-SESSION_REDIS_PORT = ''
-POSTGRES_ENV_POSTGRES_USER = ''
-POSTGRES_ENV_POSTGRES_PASSWORD = ''
-POSTGRES_PORT_5432_TCP_ADDR = ''
-POSTGRES_PORT_5432_TCP_PORT = ''
-try:
-    SESSION_REDIS_HOST = os.environ["REDIS_PORT_6379_TCP_ADDR"]
-    SESSION_REDIS_PORT = os.environ["REDIS_PORT_6379_TCP_PORT"]
-    POSTGRES_ENV_POSTGRES_USER = os.environ["POSTGRES_ENV_POSTGRES_USER"]
-    POSTGRES_ENV_POSTGRES_PASSWORD = os.environ["POSTGRES_ENV_POSTGRES_PASSWORD"]
-    POSTGRES_PORT_5432_TCP_ADDR = os.environ["POSTGRES_PORT_5432_TCP_ADDR"]
-    POSTGRES_PORT_5432_TCP_PORT = os.environ["POSTGRES_PORT_5432_TCP_PORT"]
-except:
-    print("")
-    SESSION_REDIS_HOST = '127.0.0.1'
-    SESSION_REDIS_PORT = '7070'
-    POSTGRES_ENV_POSTGRES_USER = 'jawn'
-    POSTGRES_ENV_POSTGRES_PASSWORD = 'gFmMlyGgINNd4mUKfJvyIQjmpL0K4572lvqhalkuC4WyZ8vUqCASS'
-    POSTGRES_PORT_5432_TCP_ADDR = '172.17.0.2'
-    POSTGRES_PORT_5432_TCP_PORT = '5432'
+def _env(*names, default=''):
+    """Return the first of the given environment variables that is set."""
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return value
+    return default
 
-# App will serve frontend from '/static/compiled' rather than slowly generating
-# frontend code dynamically. Use True for production.
+
+# Database and Redis connection settings.
+#
+# install_all_in_one.py passes the KROGOTH_* variables to the armprime container.
+# The legacy Docker --link variables (POSTGRES_PORT_5432_TCP_ADDR, ...) are still
+# honoured, but Docker Engine 29+ no longer creates them, so relying on them made
+# every value fall back to the defaults below (wrong host and password inside the
+# container). Each value is now read on its own, so one missing variable no longer
+# throws away all of the others. The defaults are for running Django on the host
+# against the dockerised Postgres/Redis.
+POSTGRES_ENV_POSTGRES_USER = _env('KROGOTH_DB_USER', 'POSTGRES_ENV_POSTGRES_USER',
+                                  default='jawn')
+POSTGRES_ENV_POSTGRES_PASSWORD = _env('KROGOTH_DB_PASSWORD', 'POSTGRES_ENV_POSTGRES_PASSWORD',
+                                      default='gFmMlyGgINNd4mUKfJvyIQjmpL0K4572lvqhalkuC4WyZ8vUqCASS')
+POSTGRES_PORT_5432_TCP_ADDR = _env('KROGOTH_DB_HOST', 'POSTGRES_PORT_5432_TCP_ADDR',
+                                   default='172.17.0.2')
+POSTGRES_PORT_5432_TCP_PORT = _env('KROGOTH_DB_PORT', 'POSTGRES_PORT_5432_TCP_PORT',
+                                   default='5432')
+SESSION_REDIS_HOST = _env('KROGOTH_REDIS_HOST', 'REDIS_PORT_6379_TCP_ADDR',
+                          default='127.0.0.1')
+SESSION_REDIS_PORT = _env('KROGOTH_REDIS_PORT', 'REDIS_PORT_6379_TCP_PORT',
+                          default='7070')
+
+# Folder holding the compiled Angular frontend (built from krogoth_frontend/ by
+# install_all_in_one.py, or by running "npm run build" in krogoth_frontend/).
+KROGOTH_FRONTEND_DIR = os.path.join(BASE_DIR, 'static', 'krogoth_frontend')
+KROGOTH_FRONTEND_URL = '/static/krogoth_frontend/'
+
+# Legacy AngularJS (Krogoth 1.x) setting, kept so old imports keep working. The
+# Angular frontend always loads KApps through /krogoth_gantry/api/.
 STATIC_KROGOTH_MODE = True
-# RESTART UWSGI TO SEE COMPILED CHANGES:
-# docker exec armprime supervisorctl restart app-uwsgi
+
+# Shown by the Angular frontend (sidebar, sign-in page, browser tab titles).
+# The page title, description and social sharing tags are in
+# templates/krogoth_head.html.
+KROGOTH_SITE_NAME = 'Krogoth'
+KROGOTH_SITE_TAGLINE = 'Django + Angular'
+KROGOTH_VERSION = '2.0.0'
+# Name of the KApp shown at "/".
+KROGOTH_HOME_KAPP = 'home'
+# Whether visitors can create accounts on the sign-up page.
+KROGOTH_ALLOW_REGISTRATION = True
 
 # Application definition
 REST_FRAMEWORK = {
@@ -66,7 +89,6 @@ AUTHENTICATION_BACKENDS = (
 )
 INSTALLED_APPS = (
     'kapp_notes',
-    # 'suit',
     'allauth',
     'allauth.account',
     'allauth.socialaccount',
@@ -89,13 +111,14 @@ INSTALLED_APPS = (
     'django.contrib.sites',
     'django_filters',
     'django_extensions',
+    # Krogoth's own copy of django-websocket-redis (the ws4redis/ folder): the
+    # websocket server behind /ws/ (docker/app/wsserver_uwsgi.ini) and chat.
     'ws4redis',
-    'rest_framework_docs',
     'rest_framework',
     'rest_framework.authtoken',
+    'dj_rest_auth',
 
     'krogoth_gantry',
-    'rest_auth',
 )
 
 MIDDLEWARE = [
@@ -136,7 +159,7 @@ WSGI_APPLICATION = 'jawn.wsgi.application' # USE WITH DOCKER ONLY
 db_name = 'jawn'
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
+        'ENGINE': 'django.db.backends.postgresql',
         'NAME': db_name,
         'USER': POSTGRES_ENV_POSTGRES_USER,
         'PASSWORD': POSTGRES_ENV_POSTGRES_PASSWORD,
@@ -156,8 +179,9 @@ DATABASES = {
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True
-USE_L10N = True
 USE_TZ = True
+# Keep 32-bit integer primary keys (what every Krogoth table was created with).
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 STATIC_URL = '/static/' # static files
 STATICFILES_DIRS = (
     os.path.join(BASE_DIR, 'static'),
@@ -167,7 +191,10 @@ MEDIA_ROOT = '/usr/src/app/media/'  # user uploads root path
 MEDIA_URL = '/media/'
 SITE_ID = 2
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-REST_AUTH_SERIALIZERS = {
+# dj-rest-auth (/rest-auth/login/, /rest-auth/logout/, ...). The Angular frontend
+# signs in with a DRF token only, so no Django session is created at login.
+REST_AUTH = {
+    'SESSION_LOGIN': False,
     'USER_DETAILS_SERIALIZER': 'krogoth_gantry.functions.serializers_chat.GetUserSerializer',
 }
 APPEND_SLASH = True
@@ -186,7 +213,14 @@ CACHES = {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
         'LOCATION': 'default-locmemcache',
         'TIMEOUT': 5,  # seconds
-    }
+    },
+    # Django sessions (admin, allauth) are kept in Redis, as they were with the
+    # old django-redis-sessions package. Redis database 0 is used by ws4redis.
+    'sessions': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': 'redis://' + SESSION_REDIS_HOST + ':' + SESSION_REDIS_PORT + '/1',
+        'TIMEOUT': 60 * 60 * 24 * 14,  # SESSION_COOKIE_AGE
+    },
 }
 WEBSOCKET_URL = '/ws/'
 # JavaScript mode will assume user access token is not in header of socket connection.
@@ -195,8 +229,8 @@ WS4REDIS_EXPIRE = 2
 WS4REDIS_HEARTBEAT = '--heartbeat--'
 WS4REDIS_PREFIX = 'demo'
 
-SESSION_ENGINE = 'redis_sessions.session'
-SESSION_REDIS_PREFIX = 'session'
+SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
+SESSION_CACHE_ALIAS = 'sessions'
 # - - - - - - </WebSocket Config> - - - - - -
 
 
@@ -206,5 +240,10 @@ WS4REDIS_CONNECTION = {
     'db': 0,
     'password': None,
 }
+
+# Sites served over HTTPS behind another proxy (or with nginx-app-ssl.conf) need
+# their origin listed here for POST forms such as the Django admin login, e.g.
+# KROGOTH_CSRF_TRUSTED_ORIGINS="https://example.com,https://www.example.com".
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in _env('KROGOTH_CSRF_TRUSTED_ORIGINS').split(',') if o.strip()]
 
 KROGOTH_TRACE = True

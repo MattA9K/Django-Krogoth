@@ -17,7 +17,7 @@ class KrogothGantryMasterViewControllerViewSet(viewsets.ModelViewSet):
     queryset = KrogothGantryMasterViewController.objects.all().order_by('name')
     serializer_class = KrogothGantryMasterViewControllerSerializer
     filter_backends = [DjangoFilterBackend]
-    filter_fields = ('category',)
+    filterset_fields = ('category',)
     filterset_fields = ('category',)
 
 
@@ -37,7 +37,7 @@ class KrogothGantryCategoryViewSet(viewsets.ModelViewSet):
     queryset = KrogothGantryCategory.objects.all().order_by('name')
     serializer_class = KrogothGantryCategorySerializer
     filter_backends = [DjangoFilterBackend]
-    filter_fields = ('id', 'name', 'parent__id')
+    filterset_fields = ('id', 'name', 'parent__id')
 
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

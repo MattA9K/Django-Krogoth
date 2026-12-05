@@ -25,7 +25,7 @@ class ForumThreadOPViewSet(viewsets.ModelViewSet):
     serializer_class = ForumThreadOPSerializer
     permission_classes = (IsAuthenticated,)
     filter_backends = [DjangoFilterBackend]
-    filter_fields = ('author', 'category',)
+    filterset_fields = ('author', 'category',)
 
 
 class ForumThreadReplyViewSet(viewsets.ModelViewSet):
@@ -35,7 +35,7 @@ class ForumThreadReplyViewSet(viewsets.ModelViewSet):
     # filter_backends = [DjangoFilterBackend]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ['author', 'parent',]
-    # filter_fields = ('author', 'parent',)
+    # filterset_fields = ('author', 'parent',)
 
 
 class AKThreadCategoryViewSet(viewsets.ModelViewSet):
@@ -43,7 +43,7 @@ class AKThreadCategoryViewSet(viewsets.ModelViewSet):
     serializer_class = AKThreadCategorySerializer
     permission_classes = (AllowAny,)
     filter_backends = [DjangoFilterBackend]
-    filter_fields = ('uid',)
+    filterset_fields = ('uid',)
     
 
 class AKThreadViewSet(viewsets.ModelViewSet):
@@ -51,7 +51,7 @@ class AKThreadViewSet(viewsets.ModelViewSet):
      serializer_class = AKThreadSerializer
      permission_classes = (AllowAny,)
      filter_backends = [DjangoFilterBackend]
-     filter_fields = ('author', 'parent', 'category',)
+     filterset_fields = ('author', 'parent', 'category',)
 
 
 class AKThreadListView(generics.ListAPIView):
@@ -67,14 +67,14 @@ class AKThreadSocialMediaViewSet(viewsets.ModelViewSet):
     serializer_class = AKThreadSocialMediaSerializer
     permission_classes = (AllowAny,)
     filter_backends = [DjangoFilterBackend]
-    filter_fields = ('author', 'parent', 'category',)
+    filterset_fields = ('author', 'parent', 'category',)
 
 class AKThreadSocialMediaReplyViewSet(viewsets.ModelViewSet):
     queryset = AKThreadSocialMedia.objects.filter(title="REPLY")
     serializer_class = AKThreadReplySocialMediaSerializer
     permission_classes = (AllowAny,)
     filter_backends = [DjangoFilterBackend]
-    filter_fields = ('author', 'parent', 'category',)
+    filterset_fields = ('author', 'parent', 'category',)
 
 
 class update_thread_moddate(APIView):

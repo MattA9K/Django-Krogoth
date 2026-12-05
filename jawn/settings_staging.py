@@ -102,15 +102,13 @@ INSTALLED_APPS = (
     'django_filters',
     'django_extensions',
     'ws4redis',
-    'rest_framework_docs',
     'rest_framework',
     'rest_framework.authtoken',
 
     # 'allauth.socialaccount',
-    # 'rest_framework_swagger',
     # 'krogoth_3rdparty_api',
+    'dj_rest_auth',
     'krogoth_gantry',
-    'rest_auth',
 )
 
 MIDDLEWARE = [
@@ -121,6 +119,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = 'jawn.urls'
@@ -148,7 +147,7 @@ WSGI_APPLICATION = 'jawn.wsgi.application'
 db_name = 'jawn'
 # DATABASES = {
 #     'default': {
-#         'ENGINE': 'django.db.backends.postgresql_psycopg2',
+#         'ENGINE': 'django.db.backends.postgresql',
 #         'NAME': db_name,
 #         'USER': POSTGRES_ENV_POSTGRES_USER,
 #         'PASSWORD': POSTGRES_ENV_POSTGRES_PASSWORD,
@@ -166,8 +165,8 @@ DATABASES = {
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True
-USE_L10N = True
 USE_TZ = True
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 STATIC_URL = '/static/' # static files
 STATICFILES_DIRS = (
     os.path.join(BASE_DIR, 'static'),
@@ -177,7 +176,8 @@ MEDIA_ROOT = '/usr/src/volatile/media/' # user uploads root path
 MEDIA_URL = '/media/'
 SITE_ID = 2
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-REST_AUTH_SERIALIZERS = {
+REST_AUTH = {
+    'SESSION_LOGIN': False,
     'USER_DETAILS_SERIALIZER': 'krogoth_gantry.functions.serializers_chat.GetUserSerializer',
 }
 APPEND_SLASH = True
@@ -209,8 +209,7 @@ WS4REDIS_PREFIX = 'demo'
 #     'db': 0,
 #     'password': None,
 # })
-SESSION_ENGINE = 'redis_sessions.session'
-SESSION_REDIS_PREFIX = 'session'
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 # </WebSocket Config>
 
 WS4REDIS_CONNECTION = {

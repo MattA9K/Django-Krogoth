@@ -64,7 +64,7 @@ class KPubStaticInterfaceText(models.Model):
     content = models.TextField(default='/* This Text doc is empty */')
     is_enabled = models.BooleanField(default=True)
     pub_date = models.DateTimeField(auto_now_add=True)
-    date_modified = models.DateTimeField(null=True, blank=True, default=timezone.now())
+    date_modified = models.DateTimeField(null=True, blank=True, default=timezone.now)
 
     def __str__(self):
         return self.unique_id

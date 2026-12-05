@@ -1,25 +1,24 @@
-django==3.2.12
-djangorestframework
-markdown
-django-filter
-django-rest-auth
-django-cors-headers
-django-suit
-django-polymorphic
-django-rest-swagger
-redis
-Pillow
-django-redis-sessions
-jsbeautifier
-drfdocs
-coreapi
-pygments
-gevent
-django-websocket-redis
-django-redis
-django_extensions
-pyScss
-uwsgi
-django-allauth
-drfdocs2
-# psycopg2
+# Django 5.2 LTS (security fixes until April 2028) on python:3.12-bookworm
+# (docker/app/Dockerfile). Keep this file identical to docker/app/requirements.txt.
+Django==5.2.20
+djangorestframework==3.18.3
+django-filter==26.2
+django-polymorphic==4.11.7
+django-extensions==4.1
+# /rest-auth/ login, logout and password endpoints (replaces django-rest-auth).
+dj-rest-auth==7.2.0
+django-allauth[socialaccount]==65.23.1
+requests-oauthlib==2.0.0
+psycopg2-binary==2.9.13
+# Sessions (Django's built-in Redis cache backend) and ws4redis.
+redis==8.2.0
+# ws4redis/ (Krogoth's websocket server) still uses six.
+six==1.17.0
+gevent==26.9.0
+uWSGI==2.0.31
+pillow==13.0.0
+# collectdvc compiles SCSS with pyScss.
+pyScss==1.4.0
+# Optional extras used by the DRF browsable API.
+Markdown==3.11.4
+Pygments==2.21.0

@@ -55,7 +55,7 @@ class IncludedHtmlMasterViewSet(viewsets.ModelViewSet):
     queryset = IncludedHtmlMaster.objects.all().order_by('name')
     serializer_class = IncludedHtmlMasterSerializer
     filter_backends = [DjangoFilterBackend]
-    filter_fields = ('master_vc__name', )
+    filterset_fields = ('master_vc__name', )
 
 
 class IncludedJsMasterViewSet(viewsets.ModelViewSet):
@@ -63,7 +63,7 @@ class IncludedJsMasterViewSet(viewsets.ModelViewSet):
     queryset = IncludedJsMaster.objects.all().order_by('name')
     serializer_class = IncludedJsMasterSerializer
     filter_backends = [DjangoFilterBackend]
-    filter_fields = ('master_vc__name',)
+    filterset_fields = ('master_vc__name',)
 
 
 class IncludedHtmlCoreViewSet(viewsets.ModelViewSet):

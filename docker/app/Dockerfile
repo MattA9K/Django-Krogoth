@@ -1,86 +1,57 @@
-FROM python:3
+# Django Krogoth application image: Python + uWSGI + nginx, managed by supervisord.
+#
+# The Python version is pinned on purpose: the floating "python:3" tag moves to
+# new Python (and Debian) releases that the pinned packages in requirements.txt
+# may not support yet. Krogoth runs Django 5.2 LTS, which supports Python
+# 3.10 - 3.13; several of its maintained dependencies need Python 3.11 or newer.
+FROM python:3.12-bookworm
 
-ENV PYTHON_VERSION=3.9.0
-ENV PYTHON_PIP_VERSION=20.2.3
+ENV PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    DJANGO_SETTINGS_MODULE=jawn.settings
 
+RUN mkdir -p /usr/src/app \
+             /usr/src/volatile/static \
+             /usr/src/persistent/media \
+             /usr/src/tmp
 
-RUN apt-get update
+# System packages. The python3-* and software-properties-common packages that
+# used to be installed here are not needed (this image already ships Python) and
+# no longer exist in current Debian releases.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        build-essential \
+        git \
+        libffi-dev \
+        libpq-dev \
+        libssl-dev \
+        nano \
+        nginx \
+        openssl \
+        postgresql-client \
+        sqlite3 \
+        supervisor \
+        wget \
+        zlib1g-dev \
+ && rm -rf /var/lib/apt/lists/*
 
-RUN mkdir -p /usr/src/app
-RUN mkdir -p /usr/src/volatile/static
-RUN mkdir -p /usr/src/persistent/media
-RUN mkdir -p /usr/src/tmp
-
-RUN apt-get update
-RUN apt-get -y upgrade
-
-RUN apt-get install -y wget
-RUN apt-get install -y nano
-RUN pip3 install --upgrade pip
-
-RUN apt-get install -y --no-install-recommends build-essential
-RUN apt-get install -y --no-install-recommends libpq-dev
-RUN apt-get install -y --no-install-recommends libssl-dev
-RUN apt-get install -y --no-install-recommends openssl
-RUN apt-get install -y --no-install-recommends libffi-dev
-RUN apt-get install -y --no-install-recommends zlib1g-dev
-RUN apt-get install -y --no-install-recommends software-properties-common
-RUN apt-get install -y --no-install-recommends git
-RUN apt-get install -y --no-install-recommends python3
-RUN apt-get install -y --no-install-recommends python3-dev python3-setuptools python3-software-properties
-RUN apt-get install -y --no-install-recommends python3-pip
-#RUN add-apt-repository -y ppa:nginx/stable
-RUN apt-get update
-RUN apt-get install -y --no-install-recommends nginx
-RUN apt-get install -y --no-install-recommends supervisor
-RUN apt-get install -y --no-install-recommends postgresql-client
-RUN apt-get install -y --no-install-recommends sqlite3
-
-
-# USE WHEN INSTALLER HAS ISSUES:
-#	--no-install-recommends
-
-RUN rm -rf /var/lib/apt/lists/*
-
-
-
-
-
-
-
+# The project folder is mounted from the host and owned by the host user, so git
+# (used by jawn/__init__.py to work out the version) would refuse to read it.
+RUN git config --system --add safe.directory '*'
 
 WORKDIR /usr/src/app
 
 COPY requirements.txt /usr/src/app/
 COPY . /usr/src
 
-#RUN pip3 install django==1.11.18
-RUN pip3 install wheel
-RUN pip3 install setuptools
-RUN pip3 install uwsgi
-RUN pip3 install django-extensions
-RUN pip3 install django-redis
-RUN pip3 install --no-cache-dir -r /usr/src/app/requirements.txt
+RUN pip3 install --upgrade pip wheel setuptools \
+ && pip3 install --no-cache-dir -r /usr/src/app/requirements.txt
 
+RUN echo "daemon off;" >> /etc/nginx/nginx.conf \
+ && rm -f /etc/nginx/sites-enabled/default \
+ && ln -s /usr/src/nginx-app.conf /etc/nginx/sites-enabled/krogoth \
+ && ln -s /usr/src/supervisor-app.conf /etc/supervisor/conf.d/ \
+ && chmod +x /usr/src/start.sh
 
-
-
-
-
-RUN echo "daemon off;" >> /etc/nginx/nginx.conf
-RUN export DJANGO_SETTINGS_MODULE="jawn.settings"
-RUN rm /etc/nginx/sites-enabled/default
-RUN ln -s /usr/src/nginx-app.conf /etc/nginx/sites-enabled/
-RUN ln -s /usr/src/supervisor-app.conf /etc/supervisor/conf.d/
-
-#RUN pip3 install -r /usr/src/app/requirements.txt
-#RUN rm -R /usr/src/app/krogoth_chat/migrations
-#RUN rm -R /usr/src/app/krogoth_3rdparty_api/migrations
-#RUN rm -R /usr/src/app/krogoth_examples/migrations
-#RUN rm -R /usr/src/app/krogoth_admin/migrations
-#RUN rm -R /usr/src/app/krogoth_social/migrations
-#RUN rm -R /usr/src/app/moho_extractor/migrations
-#RUN rm -R /usr/src/app/kbot_lab/migrations
-
-EXPOSE 80 443 22
-CMD ["supervisord", "-n"]
+EXPOSE 80 443
+CMD ["/usr/src/start.sh"]

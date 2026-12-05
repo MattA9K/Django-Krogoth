@@ -27,7 +27,7 @@ def _wrap_users(users, request):
 
     result = set()
     for u in users:
-        if u is SELF and request and request.user and request.user.is_authenticated():
+        if u is SELF and request and request.user and request.user.is_authenticated:
             result.add(request.user.get_username())
         else:
             result.add(u)
@@ -50,7 +50,7 @@ def _wrap_groups(groups, request):
         print('\033[92m' + '3 NOT AUTHENTICATED! cookie with key "token" is not authenticated.' + '\033[0m')
 
     for g in groups:
-        if g is SELF and request and request.user and request.user.is_authenticated():
+        if g is SELF and request and request.user and request.user.is_authenticated:
             result.update(request.session.get('ws4redis:memberof', []))
         else:
             result.add(g)
@@ -305,7 +305,7 @@ class RedisStore(object):
             # message is delivered to all listed groups
             channels.extend('{prefix}group:{0}:{facility}'.format(g, prefix=prefix, facility=facility)
                             for g in _wrap_groups(groups, request))
-        elif groups is True and request and request.user and request.user.is_authenticated():
+        elif groups is True and request and request.user and request.user.is_authenticated:
             # message is delivered to all groups the currently logged in user belongs to
             warnings.warn('Wrap groups=True into a list or tuple using SELF', DeprecationWarning)
             channels.extend('{prefix}group:{0}:{facility}'.format(g, prefix=prefix, facility=facility)
@@ -322,7 +322,7 @@ class RedisStore(object):
             # message is delivered to all listed users
             channels.extend('{prefix}user:{0}:{facility}'.format(u, prefix=prefix, facility=facility)
                             for u in _wrap_users(users, request))
-        elif users is True and request and request.user and request.user.is_authenticated():
+        elif users is True and request and request.user and request.user.is_authenticated:
             # message is delivered to browser instances of the currently logged in user
             warnings.warn('Wrap users=True into a list or tuple using SELF', DeprecationWarning)
             channels.append('{prefix}user:{0}:{facility}'.format(request.user.get_username(), prefix=prefix, facility=facility))

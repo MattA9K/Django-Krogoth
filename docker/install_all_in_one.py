@@ -1,7 +1,33 @@
+#!/usr/bin/env python3
+"""
+Django Krogoth all-in-one installer.
+
+    cd Django-Krogoth/docker
+    sudo python3 install_all_in_one.py
+
+The only requirement is Docker. The installer creates three containers on a
+private Docker network:
+
+    armprime-postgres   PostgreSQL database
+    armprime-redis      Redis (sessions and websockets)
+    armprime            Django + uWSGI + nginx, serving the site on port 80
+
+and compiles the Angular frontend (krogoth_frontend/) in a temporary Node
+container, so Node does not need to be installed on the machine.
+
+Running the installer again replaces those three containers, including the
+database. Other Docker containers on the machine are not touched.
+
+Options:
+    --skip-frontend   reuse the existing frontend build in static/krogoth_frontend/
+    --no-superuser    do not prompt for a Django superuser at the end
+"""
+import argparse
 import os
-import time
-from subprocess import Popen, PIPE
 import subprocess
+import sys
+import time
+import urllib.request
 
 
 class bc:
@@ -14,307 +40,328 @@ class bc:
     BOLD = '\033[1m'
     UNDERLINE = '\033[4m'
     TEAL = '\033[96m'
-    BLACK = '\033[97m'
     GRAY = '\033[90m'
-    black = '\033[30m'
-    red = '\033[31m'
     green = '\033[32m'
-    orange = '\033[33m'
     blue = '\033[34m'
     purple = '\033[35m'
     cyan = '\033[36m'
-    lightgrey = '\033[37m'
-    darkgrey = '\033[90m'
-    lightred = '\033[91m'
-    lightgreen = '\033[92m'
+    red = '\033[31m'
     yellow = '\033[93m'
-    lightblue = '\033[94m'
     pink = '\033[95m'
-    lightcyan = '\033[96m'
+    lightblue = '\033[94m'
 
 
 def cstr(i) -> str:
     return '\033[' + str(i) + 'm'
 
 
-def make_timestamp() -> str:
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+DOCKER_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_DIR = os.path.dirname(DOCKER_DIR)
 
-    hh = time.localtime().tm_hour.__str__()
-    mm = time.localtime().tm_min.__str__()
-    ss = time.localtime().tm_sec.__str__()
-    dd = time.localtime().tm_mday.__str__()
-    MM = time.localtime().tm_mon.__str__()
-    YY = time.localtime().tm_year.__str__()
+APP_IMAGE = 'mattjawn/armprime'
+APP_CONTAINER = 'armprime'
+SQL_CONTAINER = 'armprime-postgres'
+REDIS_CONTAINER = 'armprime-redis'
+NETWORK = 'krogoth-net'
 
-    ts = hh+":"+mm+":"+ss+"__"+dd+"_"+MM+"_"+YY
+# Pinned so a future "latest" release cannot break installs. Django 5.2 is
+# tested against PostgreSQL 14 - 17.
+POSTGRES_IMAGE = 'postgres:17'
+REDIS_IMAGE = 'redis:7'
+NODE_IMAGE = 'node:24'
 
-    return ts
+SQL_USER = 'jawn'
+SQL_PASS = 'xzxzf87d93a3f32551927489028495710693217ffb64bed152ae124d2e79xzxz'
+# PostgreSQL and Redis are published on this machine only. The password above
+# is public (it is in this repository), Redis has none, and ports that Docker
+# publishes are not covered by host firewalls such as ufw. To reach them from
+# another computer, use an SSH tunnel: ssh -L 8091:127.0.0.1:8091 user@server
+PUBLISH_ADDRESS = '127.0.0.1'
+SQL_PUBLIC_PORT = '8091'
+REDIS_PUBLIC_PORT = '7070'
+
+# Passed to the armprime container; jawn/settings.py reads them.
+APP_ENV = {
+    'KROGOTH_DB_HOST': SQL_CONTAINER,
+    'KROGOTH_DB_PORT': '5432',
+    'KROGOTH_DB_USER': SQL_USER,
+    'KROGOTH_DB_PASSWORD': SQL_PASS,
+    'KROGOTH_REDIS_HOST': REDIS_CONTAINER,
+    'KROGOTH_REDIS_PORT': '6379',
+}
 
 
-def log_error(pout: list, cmd):
+class InstallError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------------------
+# Output helpers
+# ---------------------------------------------------------------------------
+def print_command(cmd):
+    print(cstr(91) + "╔══════════════════════════════════════════════════")
+    print("║ ", end=cstr(0))
+    for c in cmd:
+        if c == "docker":
+            print(bc.green, end="")
+        elif c in ("exec", "run", "build"):
+            print(bc.blue, end="")
+        elif c.startswith("-"):
+            print(bc.yellow, end="")
+        elif c.startswith("armprime"):
+            print(bc.red, end="")
+        else:
+            print(bc.purple, end="")
+        # Keep the database password out of the console.
+        print(c.replace(SQL_PASS, '********'), end=" ")
+        print(bc.ENDC, end="")
+    print(cstr(91) + "\n╠══════════════════════════════════════════════════" + cstr(0))
+
+
+def run(cmd, quiet=False, check=True, retries=1, retry_delay=5):
+    """Run a command and stream its output. Raises InstallError on failure when check=True."""
+    print_command(cmd)
+    exit_code = 1
+    for attempt in range(1, retries + 1):
+        try:
+            with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
+                dots = 0
+                for line in proc.stdout:
+                    text = line.decode('utf-8', errors='replace')
+                    if quiet:
+                        dots += 1
+                        if dots % 5 == 0:
+                            print(".", end="", flush=True)
+                    else:
+                        print(cstr(92) + '<◈═══◘▸' + cstr(0) + cstr(33) + text, end=cstr(0))
+                proc.wait()
+                exit_code = proc.returncode
+        except FileNotFoundError:
+            raise InstallError("Command not found: %s" % cmd[0])
+        if quiet:
+            print()
+        if exit_code == 0:
+            break
+        if attempt < retries:
+            print(bc.WARNING + "  attempt %d of %d failed, retrying in %ds..." % (attempt, retries, retry_delay) + bc.ENDC)
+            time.sleep(retry_delay)
+    print(cstr(91) + "╚══════════════════════════════════════════════════" + cstr(0))
+    if exit_code != 0 and check:
+        raise InstallError("This step failed (exit code %d): %s" % (exit_code, ' '.join(cmd).replace(SQL_PASS, '********')))
+    if exit_code != 0:
+        print(bc.WARNING + "  (non-fatal, continuing)" + bc.ENDC)
+    return exit_code
+
+
+def capture(cmd):
+    """Run a command quietly and return (exit_code, output)."""
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return proc.returncode, proc.stdout.decode('utf-8', errors='replace')
+
+
+def step(number, title):
+    print()
+    print(bc.BOLD + bc.TEAL + "[%s] %s" % (number, title) + bc.ENDC)
+
+
+# ---------------------------------------------------------------------------
+# Installation steps
+# ---------------------------------------------------------------------------
+def check_docker():
+    code, out = capture(['docker', 'info'])
+    if code != 0:
+        if 'permission denied' in out.lower():
+            raise InstallError("Docker refused the connection (permission denied). "
+                               "Run the installer with sudo: sudo python3 install_all_in_one.py")
+        raise InstallError("Docker does not seem to be running:\n" + out.strip())
+
+
+def remove_old_containers():
+    for name in (APP_CONTAINER, REDIS_CONTAINER, SQL_CONTAINER):
+        code, _ = capture(['docker', 'inspect', name])
+        if code == 0:
+            run(['docker', 'rm', '-f', name])
+        else:
+            print(bc.GRAY + "  no existing container named %s" % name + bc.ENDC)
+
+
+def create_network():
+    code, _ = capture(['docker', 'network', 'inspect', NETWORK])
+    if code != 0:
+        run(['docker', 'network', 'create', NETWORK])
+    else:
+        print(bc.GRAY + "  network %s already exists" % NETWORK + bc.ENDC)
+
+
+def wait_for_postgres(timeout=90):
+    print("  waiting for PostgreSQL to accept connections", end="", flush=True)
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        code, _ = capture(['docker', 'exec', SQL_CONTAINER, 'pg_isready', '-U', SQL_USER, '-d', 'jawn'])
+        if code == 0:
+            print(bc.OKGREEN + " ready" + bc.ENDC)
+            return
+        print(".", end="", flush=True)
+        time.sleep(2)
+    raise InstallError("PostgreSQL did not become ready within %d seconds." % timeout)
+
+
+def build_frontend():
+    stat = os.stat(PROJECT_DIR)
+    owner = "%d:%d" % (stat.st_uid, stat.st_gid)
+    run(['docker', 'pull', NODE_IMAGE], quiet=True, retries=3)
+    # Runs as the owner of the project folder, so node_modules/ and the build
+    # output are not owned by root.
+    run(['docker', 'run', '--rm',
+         '--user', owner,
+         '-e', 'HOME=/tmp',
+         '-e', 'npm_config_cache=/tmp/.npm',
+         '-e', 'npm_config_update_notifier=false',
+         '-e', 'NG_CLI_ANALYTICS=false',
+         '-v', PROJECT_DIR + ':/workspace',
+         '-w', '/workspace/krogoth_frontend',
+         NODE_IMAGE,
+         'sh', '-c', 'npm ci --no-audit --no-fund && npx ng build'],
+        retries=2)
+    index = os.path.join(PROJECT_DIR, 'static', 'krogoth_frontend', 'index.html')
+    if not os.path.isfile(index):
+        raise InstallError("The frontend build finished but %s is missing." % index)
+
+
+def django(*args, check=True, quiet=False):
+    return run(['docker', 'exec', APP_CONTAINER, './manage.py'] + list(args), check=check, quiet=quiet)
+
+
+def wait_for_site(timeout=60):
+    print("  waiting for http://localhost/", end="", flush=True)
+    deadline = time.time() + timeout
+    last_error = ''
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen('http://localhost/', timeout=5) as response:
+                if response.status == 200:
+                    print(bc.OKGREEN + " up" + bc.ENDC)
+                    return True
+        except Exception as e:  # noqa: BLE001 - any failure means "not up yet"
+            last_error = str(e)
+        print(".", end="", flush=True)
+        time.sleep(2)
+    print(bc.WARNING + " not responding (%s)" % last_error + bc.ENDC)
+    return False
+
+
+def install(args):
+    print(bc.lightblue + "Installing Django Krogoth from " + bc.ENDC + bc.pink + PROJECT_DIR + bc.ENDC)
+
+    step(1, "Checking Docker")
+    check_docker()
+
+    step(2, "Removing old Krogoth containers")
+    remove_old_containers()
+
+    step(3, "Building the Django image (" + APP_IMAGE + ")")
+    run(['docker', 'pull', 'python:3.12-bookworm'], quiet=True, retries=3)
+    run(['docker', 'build', '-t', APP_IMAGE, os.path.join(DOCKER_DIR, 'app')], retries=2)
+
+    step(4, "Starting PostgreSQL and Redis")
+    create_network()
+    run(['docker', 'pull', POSTGRES_IMAGE], quiet=True, retries=3)
+    run(['docker', 'pull', REDIS_IMAGE], quiet=True, retries=3)
+    run(['docker', 'run', '-d',
+         '--name', SQL_CONTAINER,
+         '--network', NETWORK,
+         '-e', 'POSTGRES_USER=' + SQL_USER,
+         '-e', 'POSTGRES_PASSWORD=' + SQL_PASS,
+         '-e', 'POSTGRES_DB=jawn',
+         '-p', PUBLISH_ADDRESS + ':' + SQL_PUBLIC_PORT + ':5432',
+         POSTGRES_IMAGE])
+    run(['docker', 'run', '-d',
+         '--name', REDIS_CONTAINER,
+         '--network', NETWORK,
+         '-p', PUBLISH_ADDRESS + ':' + REDIS_PUBLIC_PORT + ':6379',
+         REDIS_IMAGE])
+    run(['docker', 'exec', REDIS_CONTAINER, 'redis-cli', 'config', 'set', 'notify-keyspace-events', 'KEA'])
+
+    step(5, "Building the Angular frontend (krogoth_frontend/)")
+    if args.skip_frontend:
+        print(bc.GRAY + "  skipped (--skip-frontend)" + bc.ENDC)
+    else:
+        build_frontend()
+
+    step(6, "Starting the Krogoth app container")
+    env_args = []
+    for key, value in APP_ENV.items():
+        env_args += ['-e', key + '=' + value]
+    run(['docker', 'run', '-d',
+         '--name', APP_CONTAINER,
+         '--network', NETWORK,
+         '-p', '80:80', '-p', '443:443',
+         '-v', PROJECT_DIR + ':/usr/src/app/']
+        + env_args + [APP_IMAGE])
+
+    step(7, "Installing extra Python packages from requirements.txt")
+    run(['docker', 'exec', APP_CONTAINER, 'pip3', 'install', '-q', '-r', 'requirements.txt'], check=False)
+    run(['docker', 'exec', APP_CONTAINER, 'pip3', 'install', '-q',
+         'git+https://github.com/MattAndrzejczuk/pyink.git'], check=False)
+
+    step(8, "Creating the database tables")
+    wait_for_postgres()
+    # krogoth_gantry's migrations are generated here (they are gitignored). The
+    # database is new, so migration files left by an earlier install are deleted
+    # first: they may have been written by an older Django and no longer import.
+    run(['docker', 'exec', APP_CONTAINER, 'sh', '-c',
+         'find krogoth_gantry/migrations -mindepth 1 ! -name __init__.py -delete'])
+    django('makemigrations', 'krogoth_gantry')
+    django('makemigrations')
+    django('migrate', '--noinput')
+
+    step(9, "Loading KApps from static/web/app into the database")
+    django('collectdvc')
+
+    step(10, "Collecting static files")
+    django('collectstatic', '--noinput', quiet=True)
+    run(['docker', 'exec', APP_CONTAINER, 'supervisorctl', 'restart', 'app-uwsgi'], check=False)
+
+    step(11, "Checking that the site is up")
+    site_up = wait_for_site()
+
+    print()
+    if site_up:
+        print(bc.OKGREEN + bc.BOLD + "Django Krogoth is live on http://localhost/ (port 80)." + bc.ENDC)
+    else:
+        print(bc.WARNING + "Installation finished, but http://localhost/ did not answer yet. "
+                           "Check the logs with: sudo docker logs armprime" + bc.ENDC)
+
+    if not args.no_superuser:
+        print()
+        if sys.stdin.isatty():
+            print(bc.TEAL + "Create a superuser (used to sign in and to edit KApps in Krogoth Studio):" + bc.ENDC)
+            os.system('docker exec -it %s ./manage.py createsuperuser' % APP_CONTAINER)
+        else:
+            print("Create a superuser with: sudo docker exec -it armprime ./manage.py createsuperuser")
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Install Django Krogoth with Docker.')
+    parser.add_argument('--skip-frontend', action='store_true',
+                        help='reuse the existing frontend build in static/krogoth_frontend/')
+    parser.add_argument('--no-superuser', action='store_true',
+                        help='do not prompt for a Django superuser at the end')
+    args = parser.parse_args()
     try:
-        if os.path.exists("../logs"):
-            t = make_timestamp()
-            with open("../logs/" + t, "w") as file:
-                file.writelines([str(cmd)] + pout)
-            file.close()
-            print('\033[93m logged to: \033[0m ../logs/' + t)
-    except:
-        print('\033[35m Couldn\'t save error output to ./../logs \033[0m')
+        install(args)
+    except InstallError as e:
+        print()
+        print(bc.FAIL + bc.BOLD + "Installation stopped: " + bc.ENDC + bc.FAIL + str(e) + bc.ENDC)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        print()
+        print(bc.WARNING + "Installation cancelled." + bc.ENDC)
+        sys.exit(130)
 
 
-class AKInstallation():
-
-    def __init__(self):
-        print("installation obj called...")
-
-    @classmethod
-    def print_array_line(cls, args):
-        try:
-            loop = 0
-            color1 = bc.green
-            end1 = bc.ENDC
-            color2 = bc.blue
-            if type(args) == str:
-                color1 = bc.lightgreen + bc.BOLD
-                end1 = bc.ENDC + bc.ENDC
-                args = args.split(" ")
-            odd = True
-            for cmd in args:
-                if loop == 0:
-                    print(color1 + cmd + end1, end=' ')
-                else:
-                    if odd == True:
-                        odd = not odd
-                        color2 = bc.pink
-                    else:
-                        color2 = bc.lightblue
-                    print(color2 + cmd + end1, end=' ')
-                if len(args) == loop + 1:
-                    print("")
-                loop += 1
-        except:
-            print(cstr(31) + "PRINT ARRAYLINE FAILURE: " + cstr(0) + cstr(95))
-            print(args)
-            print(cstr(0))
-
-    @classmethod
-    def execute(cls, cmd, installation_phase):
-        """
-        runs a terminal command and waits for completion to then print all output at once.
-
-        :param cmd: the full terminal command
-        :param installation_phase: the current command number (1,2,3,4,...x)
-        :return: void
-        """
-        args = cmd
-        cls.print_array_line(args)
-        print(args)
-        proc = Popen(args, stdin=PIPE, stdout=PIPE, stderr=PIPE)
-        output, err = proc.communicate("")
-        term_reply = output.decode('utf-8')
-        term_errors = err.decode('utf-8')
-        print(cstr(104) + cstr(37) + term_reply + cstr(0) + cstr(0))
-        try:
-            if len(term_errors) > 1 and args[0] != 'rm':
-                print(cstr(107) + cstr(91) + term_errors + cstr(0) + cstr(0))
-                os.system("say 'Warning, " + args[0] + " error.'")
-        except:
-            print(cstr(31) + "CAUSE OF EXEC FAILURE: " + cstr(0) + cstr(35))
-            print(cmd)
-            print(cstr(0))
-
-    @classmethod
-    def execute_realtime_out(cls, cmd: list, installation_phase):
-        """
-        runs a terminal command and gets all output in realtime.
-
-        :param cmd: the full terminal command
-        :param installation_phase: the current command number (1,2,3,4,...x)
-        :return: void
-        """
-        print(cstr(91) + "╔══════════════════════════════════════════════════")
-        print("║ ", end=cstr(0))
-        for c in cmd:
-            if c == "docker":
-                print(bc.green, end="")
-            elif c == "exec":
-                print(bc.blue, end="")
-            elif c == "-it":
-                print(bc.yellow, end="")
-            elif c == "-p":
-                print(bc.cyan, end="")
-            elif c[0:8] == "armprime":
-                print(bc.red, end="")
-            else:
-                print(bc.purple, end="")
-            print(c, end=" ")
-            print(bc.ENDC, end="")
-        print(cstr(91) + "\n╠══════════════════════════════════════════════════", end=cstr(0))
-        try:
-            args = cmd
-            with Popen(args, stdout=PIPE) as p:
-                log_buffer = []
-                print(cstr(91) + "\n║ ", end=cstr(0))
-                for line in p.stdout:
-                    if installation_phase > 99:
-                        print(".", end="")
-                    else:
-                        outstr1 = line.decode("utf-8").replace("\n", "\n")
-                        outstr2 = outstr1.replace(" : RUN ", cstr(91) + " : RUN " + cstr(0))
-                        print(cstr(92) + '<◈═══◘▸' + cstr(0), end=cstr(33) + outstr2)
-                    log_buffer.append(line.decode("utf-8"))
-                p.communicate("", 100)
-                exitcode = p.returncode
-                if exitcode != 0:
-                    print("\033[41mUnexpected Error\033[0m", end="")
-                    print("\033[5m\033[0m")
-            #inp = input("press \033[35m[ENTER]\033[0m to skip.")
-        except:
-            print(cstr(91) + "║ " + cstr(0) + cstr(31) + "CAUSE OF THE TERMINAL CMD FAILURE: " + cstr(0))
-            print(cmd)
-        print(cstr(91) + "╚══════════════════════════════════════════════════" + cstr(0))
-
-    @classmethod
-    def destroy_docker(cls):
-        """
-        Completely wipe out all docker containers running on this machine.
-        """
-        cmd = ('sh KILL_ALL_.sh')
-        os.system(cmd)
-
-
-class InstallationRuntime:
-
-    def __init__(self):
-        self.install_all_in_one = True
-        WORK_DIR = os.getcwd()
-        PARENT_DIRPATH = os.path.abspath(os.path.join(WORK_DIR, os.pardir))
-        installer = AKInstallation()
-
-        print(bc.lightblue + "WORKING IN " + bc.ENDC + bc.pink + WORK_DIR + bc.ENDC)
-
-        DOCKER_SQL_NAME = "armprime-postgres"
-        SQL_USER = "jawn"
-        SQL_PASS = "xzxzf87d93a3f32551927489028495710693217ffb64bed152ae124d2e79xzxz"
-        SQL_PUBLIC_PORT = "8091"
-        SQL_PRIVATE_PORT = "5432"
-        SQL_ARGS = "-e POSTGRES_USER=" + \
-                   SQL_USER + " -d -p " + \
-                   "POSTGRES_PASSWORD=" + SQL_PASS + \
-                   SQL_PUBLIC_PORT + ":" + \
-                   SQL_PRIVATE_PORT + " " + \
-                   DOCKER_SQL_NAME
-
-        ORDERED_COMMANDS = []
-
-        cmd_n01 = ['docker', 'build', '-t', 'mattjawn/armprime', './app/']
-        cmd_n02 = ['docker',
-                   'run',
-                   '--name',
-                   'armprime-postgres',
-                   '-e',
-                   'POSTGRES_USER=jawn',
-                   '-e',
-                   'POSTGRES_PASSWORD=xzxzf87d93a3f32551927489028495710693217ffb64bed152ae124d2e79xzxz',
-                   '-d',
-                   '-p',
-                   '8091:5432',
-                   'postgres']
-
-        cmd_n03 = ['docker', 'run', '-d', '-p', '7070:6379', '--name=armprime-redis', 'redis']
-        pp = PARENT_DIRPATH + ':/usr/src/app/'
-        cmd_n04 = ['docker', 'run', '-d', '--expose=443', '-p', '80:80', '-p', '443:443', '-v', pp, '--link', 'armprime-postgres:postgres', '--link',
-                   'armprime-redis:redis', '--name=armprime', 'mattjawn/armprime']
-        cmd_n05 = ['docker', 'exec', 'armprime-redis', 'redis-cli', 'config', 'set', 'notify-keyspace-events', 'KEA']
-        cmd_n06 = ['docker', 'exec', '-it', 'armprime-postgres', 'useradd', '-p', '$(openssl passwd -1 123123)', 'jawn']
-        cmd_n07 = ['sh', 'create_psql_extensions.sh']
-
-        cmd_n08 = ['rm', '-R', '"../krogoth_gantry/migrations"']
-        cmd_n09 = ['rm', '-R', '"../krogoth_chat/migrations"']
-        cmd_n10 = ['rm', '-R', '"../krogoth_3rdparty_api/migrations"']
-        cmd_n11 = ['rm', '-R', '"../krogoth_examples/migrations"']
-        cmd_n12 = ['rm', '-R', '"../krogoth_admin/migrations"']
-        cmd_n13 = ['rm', '-R', '"../krogoth_apps/migrations"']
-        cmd_n14 = ['rm', '-R', '"../krogoth_social/migrations"']
-        cmd_n15 = ['rm', '-R', '"../moho_extractor/migrations"']
-        cmd_n16 = ['rm', '-R', '"../kbot_lab/migrations"']
-
-        MIGRATIONS = ['krogoth_gantry']
-        cmd_n18 = ['docker', 'exec', '-it', 'armprime', './manage.py', 'makemigrations'] + MIGRATIONS
-        cmd_n18_1 = ['docker', 'exec', '-it', 'armprime', './manage.py', 'makemigrations']
-        cmd_n19 = ['docker', 'exec', '-it', 'armprime', './manage.py', 'migrate']
-        cmd_n21 = ['docker', 'exec', '-it', 'armprime', './manage.py', 'installdjangular']
-        ak_install = ['docker', 'exec', '-it', 'armprime', './manage.py', 'collectdvc']
-        static_col = ['docker', 'exec', '-it', 'armprime', './manage.py', 'collectstatic']
-
-        get_pyink = ['docker','exec','-it','armprime',"pip","install","git+https://github.com/MattAndrzejczuk/pyink.git"]
-
-        # ORDERED_COMMANDS.append(cmd_n01)
-        # ORDERED_COMMANDS.append(cmd_n02)
-        # ORDERED_COMMANDS.append(cmd_n03)
-        # ORDERED_COMMANDS.append(cmd_n04)
-        # ORDERED_COMMANDS.append(cmd_n05)
-        # ORDERED_COMMANDS.append(cmd_n06)
-        # ORDERED_COMMANDS.append(cmd_n07)
-        # ORDERED_COMMANDS.append(cmd_n08)
-        # ORDERED_COMMANDS.append(cmd_n09)
-        # ORDERED_COMMANDS.append(cmd_n10)
-        # ORDERED_COMMANDS.append(cmd_n11)
-        # ORDERED_COMMANDS.append(cmd_n12)
-        # ORDERED_COMMANDS.append(cmd_n13)
-        # ORDERED_COMMANDS.append(cmd_n14)
-        # ORDERED_COMMANDS.append(cmd_n15)
-        # ORDERED_COMMANDS.append(cmd_n16)
-        # ORDERED_COMMANDS.append(cmd_n18)
-        # ORDERED_COMMANDS.append(cmd_n18_1)
-        # ORDERED_COMMANDS.append(cmd_n19)
-        # ORDERED_COMMANDS.append(cmd_n21)
-
-
-        # wait = input('ready?')
-        
-        dexec = ['docker', 'exec', '-it', 'armprime', 'pip3', 'install', '-r', 'requirements.txt']
-        
-        dexec2 = ['docker', 'exec', '-it', 'armprime', 'pip3', 'install', 'psycopg2-binary']
-        dexec3 = ['docker', 'exec', '-it', 'armprime', 'pip3', 'install', 'requests-oauthlib']
-
-        installer.destroy_docker()
-        AKInstallation.execute_realtime_out(cmd_n01, 1)
-        AKInstallation.execute_realtime_out(cmd_n02, 2)
-        AKInstallation.execute_realtime_out(cmd_n03, 3)
-        AKInstallation.execute_realtime_out(cmd_n04, 4)
-        AKInstallation.execute_realtime_out(cmd_n05, 5)
-        AKInstallation.execute_realtime_out(cmd_n06, 6)
-        AKInstallation.execute_realtime_out(cmd_n08, 8)
-        AKInstallation.execute_realtime_out(cmd_n07, 7)
-        ### ---====== remove previous migrations ======---
-        AKInstallation.execute_realtime_out(get_pyink, 8)
-        # AKInstallation.execute_realtime_out(cmd_n08, -1)
-        # AKInstallation.execute_realtime_out(cmd_n09, -1)
-        # AKInstallation.execute_realtime_out(cmd_n10, -1)
-        # AKInstallation.execute_realtime_out(cmd_n11, -1)
-        # AKInstallation.execute_realtime_out(cmd_n12, -1)
-        # AKInstallation.execute_realtime_out(cmd_n13, -1)
-        # AKInstallation.execute_realtime_out(cmd_n14, -1)
-        # AKInstallation.execute_realtime_out(cmd_n15, -1)
-        # AKInstallation.execute_realtime_out(cmd_n16, -1)
-        AKInstallation.execute_realtime_out(dexec, 16)
-        AKInstallation.execute_realtime_out(dexec2, 17)
-        AKInstallation.execute_realtime_out(dexec3, 18)
-        ### ---====== make new migrations ======---
-        AKInstallation.execute_realtime_out(cmd_n18, 19)
-        AKInstallation.execute_realtime_out(cmd_n19, 20)
-        ### ---====== install krogoth gantry units ======---
-        AKInstallation.execute_realtime_out(cmd_n21, 21)
-        AKInstallation.execute_realtime_out(ak_install, 100)
-        AKInstallation.execute_realtime_out(static_col, 101)
-
-
-        ### ---====== install global fuse units ======---
-
-        ### ---====== fin ======---
-        os.system('docker exec -it armprime ./manage.py createsuperuser')
-
-
-InstallationRuntime()
+if __name__ == '__main__':
+    main()

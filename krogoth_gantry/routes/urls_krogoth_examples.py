@@ -1,13 +1,12 @@
 
 from krogoth_gantry.views.other.generic_contact_form import GenericContactViewCreate, GenericContactViewDetail, \
     GenericContactViewListAll
-from django.conf.urls import include
+from django.urls import include
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from krogoth_gantry.views import forum_views
 # AKThreadSocialMediaViewSet
-from django.conf.urls import url
 from krogoth_gantry.views import resource_dashboard
 
 router_forums = DefaultRouter()

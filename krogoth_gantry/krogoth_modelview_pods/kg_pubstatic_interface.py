@@ -68,7 +68,7 @@ class KPubStaticInterfaceCSS(models.Model):
     content = models.TextField(default='/* This CSS doc is empty */')
     is_enabled = models.BooleanField(default=True)
     pub_date = models.DateTimeField(auto_now_add=True)
-    date_modified = models.DateTimeField(null=True, blank=True, default=timezone.now())
+    date_modified = models.DateTimeField(null=True, blank=True, default=timezone.now)
 
     def __str__(self):
         return self.unique_id
@@ -241,7 +241,7 @@ class KPubStaticTextDocument(models.Model):
     file_ext = models.CharField(max_length=25, default=".css")
 
     pub_date = models.DateTimeField(auto_now_add=True)
-    date_modified = models.DateTimeField(null=True, blank=True, default=timezone.now())
+    date_modified = models.DateTimeField(null=True, blank=True, default=timezone.now)
 
     def __str__(self):
         return self.unique_id
