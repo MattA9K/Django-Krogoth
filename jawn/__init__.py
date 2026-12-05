@@ -15,8 +15,8 @@ try:
     v2 = ''
     v3 = ''
     # Added to the git commit count so the version reached 2.0.0 with the
-    # Krogoth 2 release (Angular frontend, Django 5.2), at commit 1067.
-    VERSION_OFFSET = 933
+    # Krogoth 2 release (Angular frontend, Django 5.2), at commit 1068.
+    VERSION_OFFSET = 932
     total_commits = int(subprocess.check_output(bash_cmd).decode('utf-8').removesuffix('\n'))
     total_commits += VERSION_OFFSET
     if total_commits >= 1000:
@@ -29,12 +29,8 @@ try:
         v3 = as_str[1:]
         v2 = as_str[:1]
         v1 = '0'
-    if v3 == '00':
-        v3 = '0'
-    else:
-        rm_0s = v3.replace('10', '1').replace('20', '2').replace('30', '3').replace('40', '4')
-        v3 = rm_0s.replace('50', '5').replace('60', '6').replace('70', '7').replace('80', '8').replace(
-            '90', '9')
+    # Drop leading zeros only: 2000 -> 2.0.0, 2005 -> 2.0.5, 2010 -> 2.0.10.
+    v3 = str(int(v3 or '0'))
     APP_VERSION = v1 + '.' + v2 + '.' + v3
     print('\033[1m\033[92mKrogoth ' + v1 + '.' + v2 + '.' + v3 + ' \033[0m\033[0m')
     print()
