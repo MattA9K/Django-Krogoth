@@ -1,79 +1,54 @@
-(function() {
-  'use strict';
-  angular.module('app.FUSE_APP_NAME').controller('FUSE_APP_NAMEController', FUSE_APP_NAMEController);
+// Starts a thread in a forum: /NewThread/<forum id>
+const API = '/krogoth_examples/forum_viewsets/';
 
-  function FUSE_APP_NAMEController(ForumNewThread, $state, $mdToast, $log, $timeout) {
-    var vm = this;
-    vm.$onInit = onInit;
-    vm.viewName = 'FUSE_APP_NAME';
-    vm.viewDidLoad = viewDidLoad;
+export default class {
+  categoryId = kg.path()[0] ?? '';
+  category = kg.signal(null);
+  error = kg.signal('');
 
+  title = kg.signal('');
+  content = kg.signal('');
+  posting = kg.signal(false);
 
-    vm.didPressNewThread = didPressNewThread;
-    vm.category = "";
-
-    vm.errorToast = errorToast;
-    vm.didPressGoBack = didPressGoBack;
-
-    function onInit() {
-      vm.viewDidLoad();
-    }
-
-    function viewDidLoad() {
-      console.log('FUSE_APP_NAME did finish loading');
-      vm.category = $state.params.catId;
-    }
-
-    function didPressGoBack() {
-      $state.go('app.ForumCategory', {
-        'catId': vm.category
-      });
-    }
-
-    function didPressNewThread() {
-      //vm.threadInput
-      //vm.threadTitle
-      if (vm.threadTitle === "" || vm.threadInput === "") {
-        vm.errorToast();
-      } else {
-        ForumNewThread.submitNewThread(vm.category, vm.threadTitle, vm.threadInput)
-          .then(function(newThreadData) {
-
-          $log.debug("SERVER RETURNED THIS RESPONSE: ");
-          $log.info(newThreadData);
-
-          $timeout(function() {
-            $state.go("app.ThreadDetail", {
-              "threadId": newThreadData.uid
-            });
-          }, 500);
-        });
-      }
-    }
-
-
-    function errorToast() {
-      $mdToast.show(
-        $mdToast.simple()
-        .textContent("You can't submit a thread with a blank title or body.")
-        .position("bottom left")
-        .hideDelay(3000)
-      );
-    }
-
-
+  constructor() {
+    this.load();
   }
-})();
 
+  async load() {
+    if (!this.categoryId) {
+      this.error.set('No forum was chosen. Open a forum and choose "New thread".');
+      return;
+    }
+    try {
+      const category = await kg.http.get(
+        `${API}ForumThreadCategory/${encodeURIComponent(this.categoryId)}/`
+      );
+      this.category.set(category);
+      kg.title(`New thread in ${category.title}`);
+    } catch (error) {
+      this.error.set(error?.status === 404 ? 'This forum does not exist.' : kg.describeError(error));
+    }
+  }
 
-/*
-sh /Vol
-*/
-
-/*
-sh /Volumes/MBP_Backup/arm-prime/docker/KILL_ALL_.sh
-*/
-
-/*
-sh /Volumes/MBP_Backup/arm-prime/docker/run-docker-installed.sh
-*/
+  async submit(form) {
+    if (form.invalid) {
+      form.control.markAllAsTouched();
+      return;
+    }
+    this.posting.set(true);
+    this.error.set('');
+    try {
+      const thread = await kg.http.post(`${API}ForumThreadOP/`, {
+        category: this.categoryId,
+        title: this.title().trim(),
+        content: this.content().trim(),
+      });
+      kg.snack('Thread posted');
+      kg.navigate(['/ThreadDetail', thread.uid]);
+    } catch (error) {
+      this.error.set(kg.describeError(error));
+    } finally {
+      this.posting.set(false);
+    }
+  }
+}

@@ -1,44 +1,59 @@
-(function () {
-    'use strict';
-    angular.module('app.FUSE_APP_NAME').controller('FUSE_APP_NAMEController', FUSE_APP_NAMEController);
+// The welcome page, shown at "/" (KROGOTH_HOME_KAPP in jawn/settings.py).
+export default class {
+  site = kg.site;
+  signedIn = kg.auth.signedIn;
+  isStaff = kg.auth.isStaff;
 
-    function FUSE_APP_NAMEController($scope, $state, $ocLazyLoad) {
-        var vm = this;
-        vm.viewName = 'FUSE_APP_NAME';
-        vm.lazarusVersion = document.getElementById("krogoth_gantryVersion").innerHTML.replace('krogoth_gantry ', '');
+  cards = [
+    {
+      title: 'Notes',
+      icon: 'notebook-pen',
+      route: '/Notes',
+      text: 'Private notes for every signed-in user, saved through a Django REST Framework API.',
+      action: 'Open Notes',
+    },
+    {
+      title: 'Forums',
+      icon: 'messages-square',
+      route: '/Forums',
+      text: 'Categories, threads and replies: a small forum made of four KApps.',
+      action: 'Browse the forums',
+    },
+    {
+      title: 'Contact us',
+      icon: 'send',
+      route: '/SendToHost',
+      text: 'A contact form anyone can use. Staff read the messages in the Contact inbox.',
+      action: 'Send a message',
+    },
+  ];
 
-
-
-        vm.lazyToken = "_SPLIT_seed_" + (Math.floor(Math.random() * 99) + 1).toString();
-		vm.stateParameters = {};
-
-        vm.lazyReloadThisCtrl = lazyReloadThisCtrl;
-        vm.redirectAfterLoading = redirectAfterLoading;
-
-
-
-
-
-
-        $scope.$on('ocLazyLoad.moduleLoaded', function (e, module) {
-        	console.log("e: ");
-        	console.log(e);
-        	console.log("module: ");
-        	console.log(module);
-        	let nameWithoutToken = "app.FUSE_APP_NAME".split("_SPLIT_")[0];
-            const validAutoRedirect = nameWithoutToken + vm.lazyToken;
-            vm.redirectAfterLoading(validAutoRedirect);
-        });
-
-        function redirectAfterLoading(validAutoRedirect) {
-            $state.go(validAutoRedirect, vm.stateParameters);
-        }
-
-        function lazyReloadThisCtrl() {
-			let nameWithoutToken = "FUSE_APP_NAME".split("_SPLIT_")[0];
-            $ocLazyLoad.load('/krogoth_gantry/DynamicJavaScriptInjector/?name=' + nameWithoutToken + '&lazy=' +
-				vm.lazyToken + '&ov=file.js');
-        }
-
-    }
-})();
+  // Shown as text, so the {{ }} below is not evaluated.
+  files = [
+    {
+      name: 'view.html',
+      icon: 'file-code',
+      code: [
+        '<h1>{{ greeting() }}</h1>',
+        '',
+        '<button mat-flat-button (click)="wave()">',
+        '  Wave',
+        '</button>',
+      ].join('\n'),
+    },
+    {
+      name: 'controller.js',
+      icon: 'file-code',
+      code: [
+        'export default class {',
+        "  greeting = kg.signal('Hello!');",
+        '',
+        '  wave() {',
+        "    this.greeting.set('Hello again!');",
+        "    kg.snack('Waved');",
+        '  }',
+        '}',
+      ].join('\n'),
+    },
+  ];
+}

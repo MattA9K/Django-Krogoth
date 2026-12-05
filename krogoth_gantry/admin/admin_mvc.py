@@ -5,74 +5,45 @@ from krogoth_gantry.models.gantry_models import KrogothGantryMasterViewControlle
 
 
 class KrogothGantryMasterViewControllerAdmin(admin.ModelAdmin):
-    list_display = ('name', 'is_enabled', 'title', 'icon_as_html',)
-    search_fields = ['name']
-
-    # fields = (('name', 'title', 'icon', 'category', 'is_enabled'),
-    #           'module_js', 'controller_js', 'view_html', 'style_css',
-    #           ('djangular_service', 'djangular_directive', 'djangular_slave_vc'))
+    """KApps. The KApp Studio (/studio in the site, for staff users) is the better
+    place to edit their code; it has syntax highlighting and a live preview."""
+    list_display = ('name', 'title', 'category', 'is_enabled', 'access', 'show_in_navigation', 'weight',
+                    'icon_as_html', 'date_modified')
+    list_filter = ('is_enabled', 'access', 'category')
+    search_fields = ['name', 'title']
 
     fieldsets = (
         ('Properties',
          {
              'fields': (('name', 'title',),
-                        ('category', 'is_enabled'),
+                        ('category', 'icon', 'weight'),
+                        ('is_enabled', 'show_in_navigation', 'access'),
                         ('themestyle_is_enabled',),)
          }
          ),
-        ('Module Editor',
-         {
-             'fields': ('module_js', 'themestyle',)
-         }
-         ),
-        ('View Editor',
+        ('View (Angular template)',
          {
              'fields': ('view_html',)
          }
          ),
-        ('Controller Editor',
+        ('Controller (export default class)',
          {
              'fields': ('controller_js',)
          }
          ),
-        ('Style Editor',
+        ('Styles',
          {
-             'fields': ('style_css',)
+             'fields': ('style_css', 'themestyle',)
          }
          ),
-        ('Services Directives and Slaves',
+        ('Krogoth 1.x (AngularJS)',
          {
-             'fields': ('djangular_service', 'djangular_directive', 'djangular_slave_vc',)
+             'classes': ('collapse',),
+             'fields': ('module_js', 'djangular_service', 'djangular_directive', 'djangular_slave_vc',
+                        'path_to_static', 'is_lazy',)
          }
          ),
     )
-
-    class Media:
-        js = (
-            '/static/fixtures/lib/codemirror.js',
-
-            '/static/fixtures/mode/xml/xml.js',
-            '/static/fixtures/mode/htmlmixed/htmlmixed.js',
-            '/static/fixtures/mode/javascript/javascript.js',
-            '/static/fixtures/mode/css/css.js',
-
-            '/static/fixtures/addon/edit/matchtags.js',
-            '/static/fixtures/addon/edit/closebrackets.js',
-            '/static/fixtures/addon/edit/continuelist.js',
-            '/static/fixtures/addon/edit/matchbrackets.js',
-            '/static/fixtures/addon/edit/matchtags.js',
-            '/static/fixtures/addon/edit/trailingspace.js',
-
-            '/static/fixtures/addon/hint/javascript-hint.js',
-
-            '/static/code_mirror_run_djangular_master.js',
-        )
-        css = {
-            'all': ('/static/fixtures.css',
-                    '/static/colorforth.css',
-                    '//cdn.materialdesignicons.com/1.9.32/css/materialdesignicons.min.css',
-                    '/static/dracula.css',)
-        }
 
 
 class KrogothGantryServiceAdmin(admin.ModelAdmin):
@@ -163,7 +134,8 @@ class KrogothGantrySlaveViewControllerAdmin(admin.ModelAdmin):
 
 
 class KrogothGantryCategoryAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name',)
+    list_display = ('name', 'title', 'parent', 'weight', 'icon',)
+    list_filter = ('parent',)
 
 
 

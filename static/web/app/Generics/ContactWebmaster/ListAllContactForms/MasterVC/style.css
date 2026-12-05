@@ -1,1 +1,67 @@
-/**/
+.inbox {
+  overflow: hidden;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: 1rem;
+  background: var(--color-white);
+}
+
+.inbox-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem 1.25rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.inbox-row + .inbox-row {
+  border-top: 1px solid var(--color-neutral-200);
+}
+
+.inbox-row:hover {
+  background: var(--color-neutral-50);
+}
+
+.inbox-row.unread .subject {
+  font-weight: 700;
+}
+
+.badge {
+  flex: 0 0 auto;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-neutral-600);
+  background: var(--color-neutral-100);
+}
+
+.badge-new {
+  color: var(--color-primary-800);
+  background: var(--color-primary-100);
+}
+
+:host-context(.scheme-dark) .inbox {
+  border-color: var(--color-neutral-800);
+  background: var(--color-neutral-900);
+}
+
+:host-context(.scheme-dark) .inbox-row + .inbox-row {
+  border-color: var(--color-neutral-800);
+}
+
+:host-context(.scheme-dark) .inbox-row:hover {
+  background: var(--color-neutral-800);
+}
+
+:host-context(.scheme-dark) .badge {
+  color: var(--color-neutral-300);
+  background: var(--color-neutral-800);
+}
+
+:host-context(.scheme-dark) .badge-new {
+  color: var(--color-primary-100);
+  background: var(--color-primary-800);
+}

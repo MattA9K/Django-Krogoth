@@ -1,0 +1,12 @@
+# Dependencies (installed by "npm ci")
+/node_modules
+
+# Angular CLI cache
+/.angular
+
+# Editors and OS files
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

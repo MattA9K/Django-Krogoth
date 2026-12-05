@@ -6,8 +6,12 @@ from kapp_notes.serializers import AKNoteSerializer
 
 
 class AKNoteViewSet(viewsets.ModelViewSet):
-    queryset = AKNote.objects.all()
+    """The signed-in user's own notes."""
     serializer_class = AKNoteSerializer
     permission_classes = (IsAuthenticated,)
+    pagination_class = None
+
+    def get_queryset(self):
+        return AKNote.objects.filter(author=self.request.user)
 
 

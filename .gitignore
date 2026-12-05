@@ -723,3 +723,6 @@ venv/lib/python3.7/site-packages/typing.py
 venv/lib/python3.7/site-packages/ws4redis/
 venv/pyvenv.cfg
 db.sqlite3
+
+# Angular frontend build output (built by docker/install_all_in_one.py or "npx ng build" in krogoth_frontend/)
+static/krogoth_frontend/

@@ -1,18 +1,37 @@
+import hashlib
+import os
+import re
+
 from django.db import models
-import codecs
+from django.utils.html import format_html
 from jawn.settings import BASE_DIR
 from polymorphic.models import PolymorphicModel
-from django.utils.html import format_html
 
-DEFAULT_CONTROLLER = codecs.open(BASE_DIR + '/static/web/app/MiscDVC/MasterVC/controller.js', 'r').read()
-DEFAULT_MODULE = codecs.open(BASE_DIR + '/static/web/app/MiscDVC/MasterVC/module.js', 'r').read()
-DEFAULT_MASTERVIEW = codecs.open(BASE_DIR + '/static/web/app/MiscDVC/MasterVC/view.html', 'r').read()
-DEFAULT_STYLETHEME = codecs.open(BASE_DIR + '/static/web/app/MiscDVC/MasterVC/themestyle.css', 'r').read()
-DEFAULT_SLAVE_CONTROLLER = codecs.open(BASE_DIR + '/static/web/app/MiscDVC/SlaveVC/controller.js',
-                                       'r').read()
-DEFAULT_SERVICE = codecs.open(BASE_DIR + '/static/web/app/MiscDVC/Services/MiscExampleService.js',
-                              'r').read()
-DEFAULT_DIRECTIVE = codecs.open(BASE_DIR + '/static/web/app/MiscDVC/Directives/miscDirective.js', 'r').read()
+# New KApps start from the files in static/web/app/MiscDVC/MasterVC/.
+KAPP_TEMPLATE_DIR = os.path.join(BASE_DIR, 'static', 'web', 'app', 'MiscDVC', 'MasterVC')
+
+# Krogoth 1.x KApps registered AngularJS controllers with angular.module(...).
+LEGACY_KAPP_PATTERN = re.compile(r'angular\s*\.\s*module\s*\(')
+
+
+def _read_kapp_template(filename):
+    try:
+        with open(os.path.join(KAPP_TEMPLATE_DIR, filename), encoding='utf-8') as f:
+            return f.read()
+    except OSError:
+        return ''
+
+
+def default_kapp_view():
+    return _read_kapp_template('view.html')
+
+
+def default_kapp_controller():
+    return _read_kapp_template('controller.js')
+
+
+def default_kapp_style():
+    return _read_kapp_template('style.css')
 
 
 #     ___________________________________
@@ -21,7 +40,8 @@ class KrogothGantryService(models.Model):
     title = models.CharField(max_length=55,
                              default='Untitled krogoth_gantry Service',
                              help_text='Cosmetic display name for this service in the primary navigation view')
-    service_js = models.TextField(default=DEFAULT_SERVICE)
+    service_js = models.TextField(default='', blank=True,
+                                  help_text='Krogoth 1.x (AngularJS) service. Not used by Krogoth 2.')
 
     def __str__(self):
         return self.name
@@ -37,7 +57,8 @@ class KrogothGantryDirective(models.Model):
     title = models.CharField(max_length=55,
                              default='Untitled krogoth_gantry Directive',
                              help_text='Cosmetic display name for this directive in the primary navigation view')
-    directive_js = models.TextField(default=DEFAULT_DIRECTIVE)
+    directive_js = models.TextField(default='', blank=True,
+                                    help_text='Krogoth 1.x (AngularJS) directive. Not used by Krogoth 2.')
 
     def __str__(self):
         return self.name
@@ -54,8 +75,9 @@ class KrogothGantrySlaveViewController(models.Model):
     title = models.CharField(max_length=55,
                              default='sideNav',
                              help_text='The name for this slave VC.')
-    controller_js = models.TextField(default=DEFAULT_SLAVE_CONTROLLER)
-    view_html = models.TextField(default=DEFAULT_MASTERVIEW)
+    controller_js = models.TextField(default='', blank=True,
+                                     help_text='Krogoth 1.x (AngularJS) slave controller. Not used by Krogoth 2.')
+    view_html = models.TextField(default='', blank=True)
 
     def __str__(self):
         return self.name
@@ -81,6 +103,10 @@ class KrogothGantryCategory(PolymorphicModel):
                              help_text='Cosmetic display name for this app in the primary navigation view')
     weight = models.IntegerField(default=3)
     parent = models.ForeignKey('KrogothGantryCategory', on_delete=models.CASCADE, null=True, blank=True)
+    icon = models.CharField(max_length=64, default='', blank=True,
+                            help_text='Lucide icon name (https://lucide.dev/icons/) shown in the navigation.')
+    description = models.CharField(max_length=200, default='', blank=True,
+                                   help_text='Shown under the category title in the navigation.')
 
     def __str__(self):
         return self.name
@@ -100,18 +126,46 @@ class KrogothGantryCategory(PolymorphicModel):
 
 
 class KrogothGantryMasterViewController(PolymorphicModel):
-    name = models.CharField(max_length=50, unique=True)
+    """A KApp: an Angular template, a controller class and CSS, stored in the database.
+
+    The Angular frontend downloads these fields from /krogoth_gantry/api/kapps/<name>/
+    and compiles them in the browser (see krogoth_frontend/src/app/domains/kapps/).
+    """
+    ACCESS_PUBLIC = 'public'
+    ACCESS_AUTHENTICATED = 'authenticated'
+    ACCESS_STAFF = 'staff'
+    ACCESS_CHOICES = (
+        (ACCESS_PUBLIC, 'Everyone'),
+        (ACCESS_AUTHENTICATED, 'Signed-in users'),
+        (ACCESS_STAFF, 'Staff only'),
+    )
+
+    name = models.CharField(max_length=50, unique=True,
+                            help_text='Used in the URL: https://your.site/<name>')
     title = models.CharField(max_length=55,
                              default='Untitled krogoth_gantry Application',
                              help_text='Cosmetic display name for this app in the primary navigation view')
     category = models.ForeignKey(KrogothGantryCategory,
                                  on_delete=models.CASCADE)
-    module_js = models.TextField(default=DEFAULT_MODULE)
-    controller_js = models.TextField(default=DEFAULT_CONTROLLER)
-    view_html = models.TextField(default=DEFAULT_MASTERVIEW)
-    style_css = models.TextField(default='/**/')
+    icon = models.CharField(max_length=64, default='app-window', blank=True,
+                            help_text='Lucide icon name (https://lucide.dev/icons/) shown in the navigation.')
+    weight = models.IntegerField(default=5, help_text='Order in the navigation (lowest first).')
+    show_in_navigation = models.BooleanField(default=True,
+                                             help_text='Detail pages (opened from other KApps) can be hidden '
+                                                       'from the navigation.')
+    access = models.CharField(max_length=16, choices=ACCESS_CHOICES, default=ACCESS_PUBLIC,
+                              help_text='Who can open this KApp.')
+    module_js = models.TextField(default='', blank=True,
+                                 help_text='Krogoth 1.x (AngularJS) module code. Not used by Krogoth 2.')
+    controller_js = models.TextField(default=default_kapp_controller, blank=True,
+                                     help_text='ES module: export default class { ... }')
+    view_html = models.TextField(default=default_kapp_view, blank=True,
+                                 help_text='Angular template.')
+    style_css = models.TextField(default=default_kapp_style, blank=True,
+                                 help_text='CSS scoped to this KApp.')
     themestyle_is_enabled = models.BooleanField(default=True)
-    themestyle = models.TextField(default=DEFAULT_STYLETHEME)
+    themestyle = models.TextField(default='', blank=True,
+                                  help_text='Global CSS, added to the page while this KApp is open.')
     is_enabled = models.BooleanField(default=True,
                                      help_text='When disabled, this javascript code and html code will not be loaded.')
     djangular_service = models.ManyToManyField(KrogothGantryService,
@@ -127,6 +181,32 @@ class KrogothGantryMasterViewController(PolymorphicModel):
     path_to_static = models.CharField(default='NOT_SET', max_length=125)
     is_lazy = models.BooleanField(default=False,
                                   help_text='If lazy, this master view controller will not load until accessed.')
+    date_modified = models.DateTimeField(auto_now=True, null=True)
+    source_hash = models.CharField(max_length=64, default='', blank=True, editable=False,
+                                   help_text='Hash of the code last loaded from static/web/app by collectdvc. '
+                                             'collectdvc only updates KApps whose code still matches it, so '
+                                             'changes made in the KApp Studio are not overwritten.')
+
+    @property
+    def is_legacy(self):
+        """True for Krogoth 1.x KApps whose controller is still AngularJS code."""
+        return bool(LEGACY_KAPP_PATTERN.search(self.controller_js or ''))
+
+    @property
+    def is_from_filesystem(self):
+        return bool(self.path_to_static) and self.path_to_static != 'NOT_SET'
+
+    def code_hash(self):
+        return kapp_code_hash(self.view_html, self.controller_js, self.style_css, self.themestyle)
+
+    def can_be_opened_by(self, user):
+        if not self.is_enabled:
+            return bool(user and user.is_authenticated and user.is_staff)
+        if self.access == self.ACCESS_STAFF:
+            return bool(user and user.is_authenticated and user.is_staff)
+        if self.access == self.ACCESS_AUTHENTICATED:
+            return bool(user and user.is_authenticated)
+        return True
 
     @property
     def get_theme_style(self):
@@ -136,8 +216,8 @@ class KrogothGantryMasterViewController(PolymorphicModel):
             return '/*THEMESTYLE_DISABLED*/'
 
     def icon_as_html(self):
-        color = 'style=color:black'
-        return format_html('<i {} class="mdi mdi-{}"> </i>', color, self.icon)
+        return format_html('<code>{}</code>', self.icon)
+    icon_as_html.short_description = 'Icon'
 
     def __str__(self):
         return self.title
@@ -232,3 +312,11 @@ class KrogothGantryMasterViewController(PolymorphicModel):
 class AKGantryMasterViewController(KrogothGantryMasterViewController):
     class Meta:
         proxy = True
+
+
+def kapp_code_hash(view_html, controller_js, style_css, themestyle):
+    digest = hashlib.sha256()
+    for part in (view_html, controller_js, style_css, themestyle):
+        digest.update((part or '').encode('utf-8'))
+        digest.update(b'\0')
+    return digest.hexdigest()

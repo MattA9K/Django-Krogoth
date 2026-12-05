@@ -1,77 +1,74 @@
-(function() {
-    'use strict';
-    angular.module('app.FUSE_APP_NAME').controller('FUSE_APP_NAMEController', FUSE_APP_NAMEController);
+// One thread and its replies: /ThreadDetail/<thread id>
+const API = '/krogoth_examples/forum_viewsets/';
 
-    function FUSE_APP_NAMEController($state, ThreadDetailREST, $log) {
-        var vm = this;
-        vm.$onInit = onInit;
-        vm.viewName = 'FUSE_APP_NAME';
-        vm.viewDidLoad = viewDidLoad;
-        vm.loadReplies = loadReplies;
-        vm.postReply = postReply;
-        vm.loadOP = loadOP;
-        vm.backToCategory = backToCategory;
-        vm.finalizeReply = finalizeReply;
+const rows = (data) => (Array.isArray(data) ? data : (data?.results ?? []));
 
-        vm.opData = {};
-        vm.replyInput = "";
-        vm.repliesData = {};
-        vm.threadId = "";
+export default class {
+  threadId = kg.path()[0] ?? '';
+  thread = kg.signal(null);
+  replies = kg.signal([]);
+  loading = kg.signal(true);
+  error = kg.signal('');
 
-        function onInit() {
-            vm.viewDidLoad();
-        }
+  reply = kg.signal('');
+  posting = kg.signal(false);
 
-        function viewDidLoad() {
-            console.log('FUSE_APP_NAME did finish loading');
-            /// vm.viewName = $state.params.threadId;
-            vm.threadId = $state.params.threadId;
+  constructor() {
+    this.load();
+  }
 
-            vm.loadOP();
-        }
-
-        function loadOP() {
-            ThreadDetailREST.getThreadOP(vm.threadId)
-                .then(function(opData) {
-                    vm.opData = opData;
-                    $log.debug(opData);
-                    vm.loadReplies(vm.threadId);
-                });
-        }
-
-        function loadReplies(id) {
-            //if (vm.threadId === "") {
-            //    $state.go("app.Forums");
-            //}
-            ThreadDetailREST.getRepliesToThread(id).then(function(data) {
-                vm.repliesData = data;
-            });
-        }
-
-        function postReply() {
-            $log.log("POSTing new reply now...");
-            ThreadDetailREST.postReply(vm.replyInput, vm.threadId).then(function(response) {
-                $log.log("New reply created successfully");
-                console.log(response);
-                vm.repliesData.results.push(response);
-                vm.replyInput = "";
-                // vm.finalizeReply();
-            });
-
-        }
-
-        function finalizeReply() {
-            $log.log("FINALIZING REPLY");
-            //ThreadDetailREST.updateParent(vm.threadId).then(function(response) {
-            //    $log.info(response);
-            //    $log.log("Reply finalization complete!!");
-            //});
-        }
-
-        function backToCategory() {
-            $state.go("app.ForumCategory", {
-                "catId": vm.opData.category
-            });
-        }
+  async load() {
+    if (!this.threadId) {
+      this.error.set('No thread was chosen.');
+      this.loading.set(false);
+      return;
     }
-})();
+    try {
+      const id = encodeURIComponent(this.threadId);
+      const [thread, replies] = await Promise.all([
+        kg.http.get(`${API}ForumThreadOP/${id}/`),
+        kg.http.get(`${API}ForumThreadReply/`, { params: { parent: this.threadId } }),
+      ]);
+      this.thread.set(thread);
+      kg.title(thread.title);
+      this.replies.set(
+        rows(replies)
+          .filter((reply) => reply.parent === this.threadId && reply.not_deleted !== false)
+          .sort((a, b) => new Date(a.pub_date) - new Date(b.pub_date))
+      );
+    } catch (error) {
+      this.error.set(error?.status === 404 ? 'This thread does not exist.' : kg.describeError(error));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async postReply() {
+    const content = this.reply().trim();
+    if (!content || this.posting()) {
+      return;
+    }
+    this.posting.set(true);
+    try {
+      const reply = await kg.http.post(`${API}ForumThreadReply/`, {
+        parent: this.threadId,
+        content,
+      });
+      this.replies.update((replies) => [...replies, reply]);
+      this.reply.set('');
+      kg.snack('Reply posted');
+    } catch (error) {
+      kg.snack(kg.describeError(error));
+    } finally {
+      this.posting.set(false);
+    }
+  }
+
+  authorName(post) {
+    return post.author?.base_user?.username ?? 'Unknown';
+  }
+
+  initials(post) {
+    return this.authorName(post).slice(0, 2).toUpperCase();
+  }
+}

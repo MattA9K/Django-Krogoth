@@ -1,1 +1,15 @@
-/**/
+.done-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 999px;
+  color: var(--color-green-700);
+  background: var(--color-green-100);
+}
+
+:host-context(.scheme-dark) .done-icon {
+  color: var(--color-green-300);
+  background: rgba(34, 197, 94, 0.15);
+}

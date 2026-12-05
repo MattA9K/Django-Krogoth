@@ -1,0 +1,474 @@
+<!-- KApp list -->
+<aside
+  class="flex w-full shrink-0 flex-col border-b bg-white lg:w-72 lg:border-r lg:border-b-0 dark:bg-neutral-900"
+>
+  <div class="flex items-center gap-x-2 border-b px-4 py-2">
+    <mat-icon
+      class="size-5 text-primary-600"
+      svgIcon="code-xml"
+    />
+    <div class="flex-auto text-lg font-semibold">KApp Studio</div>
+    <button
+      matIconButton
+      matTooltip="New KApp"
+      aria-label="New KApp"
+      (click)="startCreating()"
+    >
+      <mat-icon svgIcon="plus" />
+    </button>
+  </div>
+
+  <div class="px-3 pt-3 pb-1">
+    <input
+      class="w-full rounded-lg border bg-transparent px-3 py-1.5"
+      placeholder="Search KApps"
+      aria-label="Search KApps"
+      [ngModel]="filter()"
+      (ngModelChange)="filter.set($event)"
+    />
+  </div>
+
+  <nav class="max-h-60 overflow-auto px-2 pb-4 lg:max-h-none lg:flex-auto">
+    @for (group of groups(); track group.title) {
+      <div
+        class="px-2 pt-3 pb-1 text-xs font-semibold tracking-wide text-primary-600 uppercase dark:text-primary-400"
+      >
+        {{ group.title }}
+      </div>
+      @for (kapp of group.kapps; track kapp.name) {
+        <a
+          class="flex items-center gap-x-2 rounded-lg px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          [class]="
+            kapp.name === original()?.name
+              ? 'bg-neutral-100 font-semibold dark:bg-neutral-800'
+              : ''
+          "
+          [routerLink]="['/studio', kapp.name]"
+        >
+          <mat-icon
+            class="size-4 shrink-0"
+            [svgIcon]="kapp.icon || 'app-window'"
+          />
+          <span class="min-w-0 flex-auto truncate">{{ kapp.title }}</span>
+          @if (kapp.legacy) {
+            <span
+              class="rounded bg-amber-100 px-1 text-2xs font-medium text-amber-900"
+              matTooltip="Written for AngularJS; needs porting"
+              >1.x</span
+            >
+          }
+          @if (!kapp.is_enabled) {
+            <span class="text-2xs text-neutral-400">off</span>
+          }
+        </a>
+      } @empty {
+        <div class="px-2 py-1 text-sm text-neutral-400">No KApps</div>
+      }
+    } @empty {
+      <div class="px-3 py-4 text-sm text-neutral-400">No KApps found.</div>
+    }
+  </nav>
+</aside>
+
+<!-- Main area -->
+<section class="relative flex min-h-0 min-w-0 flex-auto flex-col">
+  @if (loading()) {
+    <mat-progress-bar
+      mode="indeterminate"
+      class="absolute! top-0 left-0 z-10"
+    />
+  }
+
+  @if (error(); as message) {
+    <div
+      class="flex items-start gap-x-3 border-b border-error-200 bg-error-50 px-6 py-3 text-error-950 dark:border-error-900 dark:bg-error-950 dark:text-error-50"
+      role="alert"
+    >
+      <mat-icon
+        class="mt-0.5 shrink-0"
+        svgIcon="circle-alert"
+      />
+      <div class="flex-auto">{{ message }}</div>
+      <button
+        class="cursor-pointer"
+        aria-label="Dismiss"
+        (click)="error.set(null)"
+      >
+        <mat-icon svgIcon="x" />
+      </button>
+    </div>
+  }
+
+  @if (creating()) {
+    <!-- New KApp -->
+    <div class="p-6">
+      <div
+        class="max-w-xl rounded-xl border bg-white p-6 dark:bg-neutral-900"
+      >
+        <div class="text-2xl font-semibold">New KApp</div>
+        <p class="mt-1 text-neutral-500">
+          The name is used in the URL (/{{ newKApp().name || 'Name' }}) and
+          cannot be changed later.
+        </p>
+        <div class="mt-6 flex flex-col gap-y-4">
+          <mat-form-field>
+            <mat-label>Name</mat-label>
+            <input
+              matInput
+              autocomplete="off"
+              [ngModel]="newKApp().name"
+              (ngModelChange)="updateNewKApp({ name: $event })"
+            />
+            @if (newKAppError(); as problem) {
+              <mat-hint class="text-error-600!">{{ problem }}</mat-hint>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Title</mat-label>
+            <input
+              matInput
+              autocomplete="off"
+              [placeholder]="newKApp().name"
+              [ngModel]="newKApp().title"
+              (ngModelChange)="updateNewKApp({ title: $event })"
+            />
+            <mat-hint>Shown in the navigation</mat-hint>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Category</mat-label>
+            <mat-select
+              [ngModel]="newKApp().category"
+              (ngModelChange)="updateNewKApp({ category: $event })"
+            >
+              @for (option of categoryOptions(); track option.name) {
+                <mat-option [value]="option.name">{{ option.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="mt-6 flex gap-x-2">
+          <button
+            matButton="filled"
+            [disabled]="!newKApp().name || !!newKAppError() || !newKApp().category"
+            (click)="create()"
+          >
+            Create KApp
+          </button>
+          <button
+            matButton
+            (click)="creating.set(false)"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  } @else if (draft(); as draft) {
+    <!-- Header -->
+    <div
+      class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-white px-4 py-2 dark:bg-neutral-900"
+    >
+      <mat-icon
+        class="size-5"
+        [svgIcon]="draft.icon || 'app-window'"
+      />
+      <div class="min-w-0">
+        <div class="truncate text-lg font-semibold">
+          {{ draft.title }}
+          @if (dirty()) {
+            <span
+              class="ml-1 text-primary-600"
+              title="Unsaved changes"
+              >●</span
+            >
+          }
+        </div>
+        <div class="truncate font-mono text-sm text-neutral-500">
+          /{{ draft.name }}
+          @if (draft.from_filesystem) {
+            · from static/web/app
+          }
+        </div>
+      </div>
+      <div class="flex-auto"></div>
+      <div class="flex flex-wrap items-center gap-x-1">
+        <button
+          matButton
+          class="small"
+          matTooltip="Run the unsaved code below (Ctrl+Enter)"
+          (click)="previewOpen() ? runPreview() : togglePreview()"
+        >
+          <mat-icon svgIcon="play" />
+          Preview
+        </button>
+        <a
+          matButton
+          class="small"
+          target="_blank"
+          [href]="'/' + draft.name"
+        >
+          <mat-icon svgIcon="external-link" />
+          Open
+        </a>
+        @if (dirty()) {
+          <button
+            matButton
+            class="small"
+            (click)="revert()"
+          >
+            Revert
+          </button>
+        }
+        <button
+          matButton="filled"
+          class="small"
+          matTooltip="Ctrl+S"
+          [disabled]="!dirty() || saving()"
+          (click)="save()"
+        >
+          <mat-icon svgIcon="save" />
+          {{ saving() ? 'Saving…' : 'Save' }}
+        </button>
+        <button
+          matIconButton
+          matTooltip="Delete this KApp"
+          aria-label="Delete this KApp"
+          (click)="remove()"
+        >
+          <mat-icon svgIcon="trash-2" />
+        </button>
+      </div>
+    </div>
+
+    @if (draftIsLegacy()) {
+      <div
+        class="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50"
+      >
+        This controller is AngularJS code (it calls <code>angular.module</code>).
+        Rewrite it as <code>export default class &#123; … &#125;</code> and the
+        view with Angular template syntax. See the bundled KApps in
+        static/web/app for examples.
+      </div>
+    }
+
+    <!-- Settings -->
+    <div
+      class="grid grid-cols-2 gap-x-3 gap-y-1 border-b bg-white px-4 pt-3 pb-2 md:grid-cols-4 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto] dark:bg-neutral-900"
+    >
+      <mat-form-field class="col-span-2 md:col-span-1 xl:col-span-2">
+        <mat-label>Title</mat-label>
+        <input
+          matInput
+          [ngModel]="draft.title"
+          (ngModelChange)="patch({ title: $event })"
+        />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Icon</mat-label>
+        <input
+          matInput
+          [ngModel]="draft.icon"
+          (ngModelChange)="patch({ icon: $event })"
+        />
+        <a
+          matSuffix
+          class="mr-2 text-xs underline"
+          href="https://lucide.dev/icons/"
+          target="_blank"
+          matTooltip="Any Lucide icon name"
+          >list</a
+        >
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Category</mat-label>
+        <mat-select
+          [ngModel]="draft.category"
+          (ngModelChange)="patch({ category: $event })"
+        >
+          @for (option of categoryOptions(); track option.name) {
+            <mat-option [value]="option.name">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Who can open it</mat-label>
+        <mat-select
+          [ngModel]="draft.access"
+          (ngModelChange)="patch({ access: $event })"
+        >
+          @for (level of accessLevels; track level.value) {
+            <mat-option [value]="level.value">{{ level.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Order</mat-label>
+        <input
+          matInput
+          type="number"
+          [ngModel]="draft.weight"
+          (ngModelChange)="patch({ weight: +$event })"
+        />
+      </mat-form-field>
+      <div class="flex flex-col justify-center gap-y-1 pb-2 whitespace-nowrap">
+        <mat-slide-toggle
+          [ngModel]="draft.is_enabled"
+          (ngModelChange)="patch({ is_enabled: $event })"
+          matTooltip="Disabled KApps can only be opened by staff"
+          >Enabled</mat-slide-toggle
+        >
+        <mat-slide-toggle
+          [ngModel]="draft.show_in_navigation"
+          (ngModelChange)="patch({ show_in_navigation: $event })"
+          matTooltip="Off for pages that are only linked to, like a detail page"
+          >In sidebar</mat-slide-toggle
+        >
+      </div>
+    </div>
+
+    <!-- File tabs -->
+    <div
+      class="flex items-end gap-x-1 overflow-x-auto border-b bg-neutral-50 px-3 pt-2 dark:bg-neutral-950"
+    >
+      @for (file of files; track file.id) {
+        <button
+          class="-mb-px cursor-pointer rounded-t-lg border px-3 py-1.5 font-mono text-sm whitespace-nowrap"
+          [class]="
+            activeFile() === file.id
+              ? 'border-neutral-200 border-b-white bg-white font-semibold dark:border-neutral-800 dark:border-b-neutral-900 dark:bg-neutral-900'
+              : 'border-transparent text-neutral-500'
+          "
+          [title]="file.hint"
+          (click)="activeFile.set(file.id)"
+        >
+          {{ file.file }}
+        </button>
+      }
+    </div>
+
+    <!-- Editors (all stay mounted so each keeps its undo history) -->
+    <div class="relative min-h-80 flex-auto">
+      <code-editor
+        class="absolute! inset-0"
+        language="html"
+        [class.hidden]="activeFile() !== 'template'"
+        [dark]="isDark()"
+        [value]="draft.template"
+        (valueChange)="setCode('template', $event)"
+        (save)="save()"
+        (run)="runPreview()"
+        #templateEditor
+      />
+      <code-editor
+        class="absolute! inset-0"
+        language="javascript"
+        [class.hidden]="activeFile() !== 'controller'"
+        [dark]="isDark()"
+        [value]="draft.controller"
+        (valueChange)="setCode('controller', $event)"
+        (save)="save()"
+        (run)="runPreview()"
+        #controllerEditor
+      />
+      <code-editor
+        class="absolute! inset-0"
+        language="css"
+        [class.hidden]="activeFile() !== 'styles'"
+        [dark]="isDark()"
+        [value]="draft.styles"
+        (valueChange)="setCode('styles', $event)"
+        (save)="save()"
+        (run)="runPreview()"
+      />
+      <code-editor
+        class="absolute! inset-0"
+        language="css"
+        [class.hidden]="activeFile() !== 'global_styles'"
+        [dark]="isDark()"
+        [value]="draft.global_styles"
+        (valueChange)="setCode('global_styles', $event)"
+        (save)="save()"
+        (run)="runPreview()"
+      />
+    </div>
+
+    <!-- Problems reported by the preview -->
+    @if (problem(); as problem) {
+      <button
+        class="flex cursor-pointer items-center gap-x-2 border-t border-error-200 bg-error-50 px-4 py-2 text-left text-sm text-error-950 dark:border-error-900 dark:bg-error-950 dark:text-error-50"
+        (click)="showProblem(problem)"
+      >
+        <mat-icon
+          class="size-4 shrink-0"
+          svgIcon="circle-alert"
+        />
+        <span class="font-semibold">{{ problem.part }}</span>
+        <span class="truncate">{{ problem.message }}</span>
+      </button>
+    }
+
+    <!-- Preview -->
+    @if (previewOpen()) {
+      <div class="flex h-1/2 min-h-72 shrink-0 flex-col border-t">
+        <div
+          class="flex items-center gap-x-2 border-b bg-neutral-50 px-4 py-1 text-sm dark:bg-neutral-900"
+        >
+          <mat-icon
+            class="size-4"
+            svgIcon="eye"
+          />
+          <span class="font-semibold">Preview</span>
+          <span class="text-neutral-500">unsaved code · Ctrl+Enter to refresh</span>
+          <div class="flex-auto"></div>
+          <button
+            matIconButton
+            aria-label="Refresh preview"
+            (click)="runPreview()"
+          >
+            <mat-icon svgIcon="refresh-cw" />
+          </button>
+          <button
+            matIconButton
+            aria-label="Close preview"
+            (click)="togglePreview()"
+          >
+            <mat-icon svgIcon="x" />
+          </button>
+        </div>
+        <div
+          class="relative flex min-h-0 flex-auto flex-col overflow-auto bg-neutral-100 dark:bg-neutral-950"
+        >
+          <kapp-host
+            [source]="previewSource()"
+            [preview]="true"
+            (problemChange)="problem.set($event)"
+          />
+        </div>
+      </div>
+    }
+  } @else if (!loading()) {
+    <!-- Nothing selected -->
+    <div class="flex flex-auto items-center justify-center p-6">
+      <div class="max-w-lg text-center">
+        <mat-icon
+          class="size-12 text-neutral-300 dark:text-neutral-700"
+          svgIcon="code-xml"
+        />
+        <div class="mt-4 text-2xl font-semibold">KApp Studio</div>
+        <p class="mt-2 text-neutral-500">
+          Pick a KApp on the left to edit it, or create a new one. A KApp is an
+          Angular template (view.html), a controller class (controller.js) and
+          its CSS, stored in the database and compiled in the browser.
+        </p>
+        <button
+          matButton="filled"
+          class="mt-6"
+          (click)="startCreating()"
+        >
+          <mat-icon svgIcon="plus" />
+          New KApp
+        </button>
+      </div>
+    </div>
+  }
+</section>

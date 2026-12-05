@@ -1,104 +1,90 @@
-<!--
-<div layout="column" layout-align="space-around center" style="height: 100%">
-   <div layout="row" flex="72" layout="column" layout-align="center center">
-      <article flex layout="column" layout-align="center center">
-         <span class="title-5 blue-50-fg">
-            <span class="logoH">Krogoth</span>
-         </span>
-         <span class="title-5 blue-50-fg">
-            <span class="logoH">Azeroth</span>
-         </span>
-         <md-divider></md-divider>
-         <span>&nbsp;</span>
-         <span>&nbsp;</span>
-         <span>&nbsp;</span>
-         <span>&nbsp;</span>
-      </article>
-   </div>
+<div class="flex flex-col">
+  <!-- Hero -->
+  <section class="hero">
+    <div
+      class="relative mx-auto flex w-full max-w-5xl flex-col items-start gap-6 px-6 py-16 sm:px-10 sm:py-24"
+    >
+      <img
+        class="w-14 invert"
+        src="/static/krogoth_frontend/images/logo/krogoth.svg"
+        alt=""
+      />
+      <div>
+        <h1 class="hero-title">{{ site().name }}</h1>
+        @if (site().tagline) {
+          <p class="hero-tagline mt-3 max-w-2xl text-xl">{{ site().tagline }}</p>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        @if (isStaff()) {
+          <a mat-flat-button routerLink="/studio">
+            <mat-icon svgIcon="code-xml" />
+            Open the KApp Studio
+          </a>
+        } @else if (signedIn()) {
+          <a mat-flat-button routerLink="/Notes">
+            <mat-icon svgIcon="notebook-pen" />
+            Open your notes
+          </a>
+        } @else {
+          <a mat-flat-button routerLink="/auth/sign-in">
+            <mat-icon svgIcon="log-in" />
+            Sign in
+          </a>
+          @if (site().allow_registration) {
+            <a mat-stroked-button class="hero-outline" routerLink="/auth/sign-up">
+              <mat-icon svgIcon="user-plus" />
+              Create an account
+            </a>
+          }
+        }
+        @if (site().version) {
+          <span class="hero-version">v{{ site().version }}</span>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- What's here -->
+  <section class="mx-auto grid w-full max-w-5xl gap-4 px-6 py-10 sm:px-10 md:grid-cols-3">
+    @for (card of cards; track card.route) {
+      <a class="feature-card" [routerLink]="card.route">
+        <span class="feature-icon">
+          <mat-icon class="size-5" [svgIcon]="card.icon" />
+        </span>
+        <span class="mt-4 text-lg font-semibold">{{ card.title }}</span>
+        <span class="mt-1 flex-auto text-md text-neutral-500">{{ card.text }}</span>
+        <span
+          class="mt-4 inline-flex items-center gap-1 font-medium text-primary-600 dark:text-primary-400"
+        >
+          {{ card.action }}
+          <mat-icon class="size-4" svgIcon="arrow-right" />
+        </span>
+      </a>
+    }
+  </section>
+
+  <!-- How KApps work -->
+  <section class="mx-auto w-full max-w-5xl px-6 pb-16 sm:px-10">
+    <h2 class="text-3xl font-bold tracking-tight">Every page here is a KApp</h2>
+    <p class="mt-2 max-w-3xl text-md text-neutral-500">
+      A KApp is an Angular template, a controller class and its CSS, stored in the
+      database and compiled in the browser when it is opened. Staff create and edit
+      KApps with the KApp Studio and see changes right away. The KApps that come with
+      Krogoth live in <code>static/web/app</code> and are loaded with
+      <code>manage.py collectdvc</code>.
+    </p>
+    <div class="mt-6 grid gap-4 md:grid-cols-2">
+      @for (file of files; track file.name) {
+        <div class="code-card">
+          <div class="code-card-header">
+            <mat-icon class="size-4" [svgIcon]="file.icon" />
+            {{ file.name }}
+          </div>
+          <pre class="code-card-body">{{ file.code }}</pre>
+        </div>
+      }
+    </div>
+  </section>
 </div>
- -->
-
-
-<div layout="column" layout-align="space-around center" style="height: 100%">
-   <div layout="row" flex="72" layout="column" layout-align="center center">
-      <article flex layout="column" layout-align="center center">
-         <span class="title-5 blue-50-fg">
-         <span class="logoH">K</span>ROGOT<span class="logoH">H</span>
-         </span>
-         <md-divider></md-divider>
-         <span class="title-6 blue-50-fg">ONE GIANT LEAP TO WEB 3.0</span>
-         <!--<span class="title-4 blue-50-fg">BY DJANGO &amp; ANGULARJS</span>-->
-         <span class="title-7 blue-100-fg">{{ vm.lazarusVersion[8] }}.{{ vm.lazarusVersion[10] }}.{{ vm.lazarusVersion[12] }}{{ vm.lazarusVersion[13] }}</span>
-         <span>&nbsp;</span>
-          <md-button ng-click="vm.lazyReloadThisCtrl()">lazy reload</md-button>
-         <span>&nbsp;</span>
-         <span>&nbsp;</span>
-      </article>
-   </div>
-</div>
-
-<div layout="column" layout-align="space-around center" style="height: 100%">
-   <div layout="row" flex="72" layout="column" layout-align="center center">
-      <article flex layout="column" layout-align="center center">
-        <h1>Welcome to krogoth.cloud</h1>
-        <h5>Jan 3rd, 2019</h5>
-        <p>
-         This site isn't finished yet, I've decided to get this Django/AngularJS hybrid finally out and availiable for
-           everyone else to try. The source code along with helpful documentation will be up here soon.
-        </p>
-      </article>
-   </div>
-</div> 
-
-<style>
-   .title-1 {
-
-   font-size: 35px;
-   font-style: normal;
-   font-variant: normal;
-   font-weight: 400;
-   line-height: 15px;
-   letter-spacing: 3px;
-   }
-   .title-3 {
-
-   font-size: 40px;
-   font-style: normal;
-   font-variant: normal;
-   font-weight: 400;
-   line-height: 100px;
-   letter-spacing: 3px;
-   }
-   .title-5 {
-
-   font-size: 65px;
-   font-style: normal;
-   font-variant: normal;
-   font-weight: 400;
-   line-height: 140px;
-   letter-spacing: 3px;
-   }
-   .logoH {
-   font-size: 69px !important;
-   }
-   .title-7 {
-
-   font-size: 12px;
-   font-style: normal;
-   font-variant: normal;
-   font-weight: 200;
-   line-height: 45px;
-   letter-spacing: 3px;
-   }
-   .md-hover-button-amber-dark-bg:hover {
-   background-color: rgb(255, 171, 0) !important;
-   border-color: rgb(255, 171, 0) !important;
-   color: rgb(60, 66, 82) !important;
-   }
-   .md-hover-button-amber-dark-bg {
-   border-style: solid !important;
-   border-width: 1px !important;
-   color: rgb(255, 171, 0) !important;
-   border-color: rgb(255, 171, 0) !important;
-   }
-</style>

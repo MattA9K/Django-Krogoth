@@ -9,6 +9,14 @@ from krogoth_gantry.models.forum_models import AKThreadCategory, AKThread, AKThr
 from datetime import datetime
 
 
+def jawn_user_for(user):
+    """The JawnUser profile of a Django user, created if missing (createsuperuser does not make one)."""
+    jawn_user = JawnUser.objects.filter(base_user=user).first()
+    if jawn_user is None:
+        jawn_user = JawnUser.objects.create(base_user=user)
+    return jawn_user
+
+
 # Create your views here.
 
 
@@ -21,7 +29,7 @@ class ForumThreadCategorySerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         print("CREATING THREAD CATEGORY: \033[34m'" + str(validated_data['uid']) + "'\033[0m.\033[0m")
-        # validated_data['author'] = JawnUser.objects.get(id=self.context['request'].user.id)
+        # validated_data['author'] = jawn_user_for(self.context['request'].user)
         # cat = ForumThreadCategory.objects.get(uid=validated_data['category'].uid)
         # validated_data['uid'] = cat.uid + "_THREAD_" + str(cat.total_threads)
         # cat.total_threads += 1
@@ -40,7 +48,7 @@ class ForumThreadOPSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data['pub_date'] = datetime.now()
-        validated_data['author'] = JawnUser.objects.get(id=self.context['request'].user.id)
+        validated_data['author'] = jawn_user_for(self.context['request'].user)
         cat = ForumThreadCategory.objects.get(uid=validated_data['category'].uid)
         post_no = len(ForumThreadOP.objects.all()) + len(ForumThreadReply.objects.all())
         cat.total_threads += 1
@@ -60,7 +68,7 @@ class ForumThreadReplySerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data['pub_date'] = datetime.now()
-        validated_data['author'] = JawnUser.objects.get(id=self.context['request'].user.id)
+        validated_data['author'] = jawn_user_for(self.context['request'].user)
         _op = ForumThreadOP.objects.get(uid=validated_data['parent'].uid)
         validated_data['uid'] = _op.uid + "_REPLY_" + str(_op.total_replies)
         _op.total_replies += 1

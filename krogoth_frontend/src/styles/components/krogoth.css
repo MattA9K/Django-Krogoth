@@ -1,0 +1,11 @@
+/* -------------------------------------------------------------------------- */
+/* Krogoth                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/* Host element of every KApp (see domains/kapps/runtime/kapp-compiler.ts).
+   Grows to fill the page, while the KApp's own content uses normal block layout. */
+.kapp {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+}

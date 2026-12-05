@@ -1,0 +1,8 @@
+{
+  "title": "New thread",
+  "icon": "message-square-plus",
+  "weight": 3,
+  "access": "authenticated",
+  "show_in_navigation": false,
+  "enabled": true
+}

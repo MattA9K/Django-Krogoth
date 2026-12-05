@@ -1,22 +1,32 @@
+<!--
+  view.html is this KApp's Angular template. It can use:
+  - the fields and methods of the class in controller.js,
+  - Angular control flow (@if, @for, @switch) and pipes (date, number, json, ...),
+  - Angular Material components (mat-card, mat-flat-button, mat-form-field, ...),
+  - Lucide icons: <mat-icon svgIcon="house" />,
+  - Tailwind classes, and the CSS in style.css.
+-->
+<div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:p-10">
+  <header>
+    <h1 class="text-4xl font-extrabold tracking-tight">{{ heading }}</h1>
+    <p class="mt-1 text-lg text-neutral-500">
+      Edit this KApp's template, controller and styles in the KApp Studio.
+    </p>
+  </header>
 
-<section class="bg-section-primary">
-
-
-    <!-- EXAMPLE BLOCK 3 -->
-    <div layout="row" layout-wrap="">
-        <span class="md-display-1"class="bg-alt-02">Use of Responsive Flex Directives within Responsive Layouts</span>
-    </div>
-
-    <div layout="column" layout-gt-sm="row">
-        <div flex-gt-sm="33"class="bg-alt-03">
-            column layout on mobile, <br>flex 33% on gt-sm devices.
-        </div>
-        <div flex-gt-sm="66"class="bg-alt-04">
-            <md-button class="md-raised md-warn" ng-click="vm.lazyReloadThisCtrl()">lazy reload</md-button>
-            column layout on mobile, <br>flex 66% on gt-sm devices.
-        </div>
-    </div>
-
-
-
-</section>
+  <mat-card appearance="outlined">
+    <mat-card-content class="flex flex-wrap items-center gap-4">
+      <button mat-flat-button (click)="increment()">
+        <mat-icon svgIcon="plus" />
+        Clicked {{ clicks() }} {{ clicks() === 1 ? 'time' : 'times' }}
+      </button>
+      <span class="text-neutral-500">
+        @if (user(); as user) {
+          Signed in as {{ user.username }}
+        } @else {
+          You are not signed in
+        }
+      </span>
+    </mat-card-content>
+  </mat-card>
+</div>

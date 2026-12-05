@@ -1,0 +1,8 @@
+{
+  "title": "Contact us",
+  "icon": "send",
+  "weight": 0,
+  "access": "public",
+  "show_in_navigation": true,
+  "enabled": true
+}

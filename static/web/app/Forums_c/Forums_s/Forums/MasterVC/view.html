@@ -1,103 +1,86 @@
-<h1>{{ vm.viewName }}</h1>
-
-
-
-
-
-<div layout="column" layout-align="space-between stretch">
-	
-
-	
-	<div layout="row"  layout-align="center center">
-		<div flex="15"></div>
-		<div>
-			<h1>Forum Categories</h1>
-		</div>
-	</div>
-	
-	 
-	<div layout="row"  layout-align="center center" layout-wrap>
-		<div flex-sm="0" flex-xs="0" flex="20">
-			...
-		</div> 
-		<div id="profile" class="page-layout simple tabbed" layout="row" layout-align="space-between center" flex-xs="100" flex-sm="100" flex="80" flex-xl="60">
-					<div class="timeline" 
-						 layout="column" 
-						 flex="100" 
-						 flex-gt-sm="80" 
-						 flex-gt-md="60"
-						 flex-xl="60" 
-						 flex-order="2"
-						 flex-order-gt-sm="1">
-						<div class="profile-box add-post md-whiteframe-1dp hover-hl"
-							 style="margin-top:5px;"
-							 layout="row" 
-							 layout-align="start start"
-							 ng-click="vm.didPressCategory(cat.uid)"
-							 ng-repeat="cat in vm.categoriesData.results | orderBy:'weight'">
-							<div flex="15">
-
-							</div>
-							<div flex="5">&nbsp;</div>
-							<div layout="column" flex="60">
-								<h3>{{cat.title}}</h3>
-								<p>{{cat.description}}</p>						
-							</div>
-							<div layout="column" layout-align="center center" flex="10">
-								{{cat.total_threads}} Threads
-							</div>
-						</div>
-					</div>
-			<!--
-			<section class="timeline-tab" layout="row" style="background-color:rgba(0,255,0,0.4);" flex="100">
-				<div style="background-color:rgba(255,0,255,0.4); width:100%">
-				</div>
-			</section>
-			-->
-		</div>
-	</div>
-</div>
-<style>
-	
-	.hover-hl {
-		background-color: rgba(255,255,255,0.65);
-	}
-	
-	.hover-hl:hover {
-		background-color: rgba(255,255,255,0.90) !important;
-		cursor: pointer !important;
-		animation-name: SCALE-INFINITE;
-		animation-duration: 1.7s;
-	}
-	.hover-hl:hover {
-		background-color: rgba(255,255,255,0.90) !important;
-		cursor: pointer !important;
-		animation-name: SCALE-INFINITE;
-		animation-duration: 1.7s;
-	}
-    @-webkit-keyframes SCALE-INFINITE {
-        0% {
-            -ms-transform: scale(1.0, 1.0); /* IE 9 */
-            -webkit-transform: scale(1.0, 1.0); /* Safari */
-            transform: scale(1.0, 1.0); /* Standard syntax */
-        }
-		50% {
-            -ms-transform: scale(1.01, 1.01); /* IE 9 */
-            -webkit-transform: scale(1.01, 1.01); /* Safari */
-            transform: scale(1.01, 1.01); /* Standard syntax */
-		}
-        100% {
-            -ms-transform: scale(1.0, 1.0); /* IE 9 */
-            -webkit-transform: scale(1.0, 1.0); /* Safari */
-            transform: scale(1.0, 1.0); /* Standard syntax */
-        }
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-8 sm:px-10">
+  <header class="flex flex-wrap items-end gap-4">
+    <div class="flex-auto">
+      <h1 class="text-4xl font-extrabold tracking-tight">Forums</h1>
+      <p class="mt-1 text-md text-neutral-500">Pick a forum to read its threads or start a new one.</p>
+    </div>
+    @if (isStaff() && !adding()) {
+      <button mat-stroked-button (click)="adding.set(true)">
+        <mat-icon svgIcon="plus" />
+        New forum
+      </button>
     }
-	
-</style>
-<!--
-<div class="profile-box add-post md-whiteframe-1dp clear-bg glass-global">
-	<pre>
-		{{ vm.categoriesData | json }}
-	</pre>
+  </header>
+
+  @if (adding()) {
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <form class="flex flex-col gap-2" (ngSubmit)="addCategory()">
+          <div class="text-lg font-semibold">New forum</div>
+          <mat-form-field class="w-full">
+            <mat-label>Name</mat-label>
+            <input matInput name="title" required maxlength="120" [(ngModel)]="newTitle" />
+          </mat-form-field>
+          <mat-form-field class="w-full">
+            <mat-label>Description</mat-label>
+            <input matInput name="description" maxlength="240" [(ngModel)]="newDescription" />
+          </mat-form-field>
+          <div class="flex justify-end gap-2">
+            <button mat-button type="button" (click)="adding.set(false)">Cancel</button>
+            <button mat-flat-button type="submit" [disabled]="saving() || !newTitle().trim()">
+              Create forum
+            </button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as message) {
+    <div
+      class="rounded-lg bg-error-50 p-4 text-error-900 dark:bg-error-950 dark:text-error-100"
+      role="alert"
+    >
+      {{ message }}
+    </div>
+  }
+
+  <div class="flex flex-col gap-3">
+    @for (category of categories(); track category.uid) {
+      <a class="forum-card" [routerLink]="['/ForumCategory', category.uid]">
+        @if (category.img_url) {
+          <img class="forum-image" [src]="category.img_url" alt="" />
+        } @else {
+          <span class="forum-icon">
+            <mat-icon class="size-5" svgIcon="messages-square" />
+          </span>
+        }
+        <span class="flex min-w-0 flex-auto flex-col">
+          <span class="truncate text-lg font-semibold">{{ category.title }}</span>
+          <span class="text-neutral-500">{{ category.description }}</span>
+        </span>
+        <span class="shrink-0 text-right text-neutral-500">
+          <span class="block text-xl font-semibold text-neutral-800 dark:text-neutral-200">
+            {{ category.total_threads }}
+          </span>
+          {{ category.total_threads === 1 ? 'thread' : 'threads' }}
+        </span>
+        <mat-icon class="shrink-0 text-neutral-400" svgIcon="chevron-right" />
+      </a>
+    } @empty {
+      @if (!loading() && !error()) {
+        <div class="rounded-2xl border border-dashed p-10 text-center text-neutral-500">
+          There are no forums yet.
+          @if (isStaff()) {
+            Create the first one with <strong>New forum</strong>.
+          } @else {
+            Staff can create them here or in the Django admin.
+          }
+        </div>
+      }
+    }
+  </div>
 </div>
--->

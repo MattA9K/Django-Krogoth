@@ -63,7 +63,11 @@ class GetUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'last_login', 'date_joined', 'password', 'email', 'jawn_user', )
+        # Never include 'password': this serializer backs /rest-auth/user/, which
+        # also accepts PUT/PATCH from the signed-in user.
+        fields = ('id', 'username', 'first_name', 'last_name', 'email', 'last_login', 'date_joined',
+                  'is_staff', 'is_superuser', 'jawn_user', )
+        read_only_fields = ('id', 'username', 'last_login', 'date_joined', 'is_staff', 'is_superuser', )
 
 
 class ImageMessageSerializer(serializers.ModelSerializer):

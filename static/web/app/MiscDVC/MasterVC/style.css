@@ -1,1 +1,5 @@
-/* */
+/* style.css applies to this KApp only: Angular scopes these rules to the
+   KApp's template, so they never affect the rest of the site. */
+h1 {
+  text-wrap: balance;
+}

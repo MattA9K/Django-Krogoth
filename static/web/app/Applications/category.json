@@ -1,5 +1,5 @@
 {
-  "icon": "circle",
-  "prefix": "mdi",
-  "weight": 5
+  "title": "Applications",
+  "icon": "layout-grid",
+  "weight": 1
 }

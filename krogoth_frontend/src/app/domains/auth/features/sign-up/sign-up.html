@@ -1,0 +1,140 @@
+<div class="flex flex-auto">
+  <div
+    class="flex flex-auto items-center justify-center bg-white p-4 sm:p-12 dark:bg-neutral-950"
+  >
+    <div class="flex w-full max-w-80 flex-col sm:min-w-80">
+      <!-- Logo -->
+      <a routerLink="/">
+        <img
+          class="w-12 dark:invert"
+          src="/static/krogoth_frontend/images/logo/krogoth.svg"
+          alt="Logo"
+        />
+      </a>
+
+      <!-- Title -->
+      <div class="mt-8 text-4xl leading-tight font-extrabold tracking-tight">
+        Sign up
+      </div>
+      <div class="mt-0.5 flex items-baseline font-medium">
+        <div class="text-neutral-500">Already have an account?</div>
+        <a
+          class="ml-1 underline"
+          routerLink="/auth/sign-in"
+          [queryParams]="{ redirect: redirect() }"
+        >
+          Sign in
+        </a>
+      </div>
+
+      @if (!site().allow_registration) {
+        <div
+          class="mt-8 rounded-lg bg-neutral-200 p-4 text-neutral-700 dark:bg-neutral-800 dark:text-white"
+        >
+          New accounts are not being accepted on this site.
+        </div>
+      } @else {
+        <!-- Error -->
+        @if (error(); as error) {
+          <div
+            class="mt-8 rounded-lg bg-error-50 p-4 text-error-900 dark:bg-error-950 dark:text-error-100"
+            role="alert"
+          >
+            {{ error }}
+          </div>
+        }
+
+        <!-- Sign up form -->
+        <form
+          class="mt-8"
+          (submit)="signUp($event)"
+        >
+          <div class="flex flex-col gap-y-4">
+            <!-- Username field -->
+            <mat-form-field class="w-full">
+              <mat-label>Username</mat-label>
+              <input
+                id="username"
+                matInput
+                autocomplete="username"
+                [formField]="signUpForm.username"
+              />
+              <mat-error>
+                @if (
+                  signUpForm.username().touched() &&
+                  signUpForm.username().invalid()
+                ) {
+                  @for (error of signUpForm.username().errors(); track error) {
+                    {{ error.message }}
+                  }
+                }
+              </mat-error>
+            </mat-form-field>
+
+            <!-- Email field -->
+            <mat-form-field class="w-full">
+              <mat-label>Email address</mat-label>
+              <input
+                id="email"
+                matInput
+                autocomplete="email"
+                [formField]="signUpForm.email"
+              />
+              <mat-error>
+                @if (
+                  signUpForm.email().touched() && signUpForm.email().invalid()
+                ) {
+                  @for (error of signUpForm.email().errors(); track error) {
+                    {{ error.message }}
+                  }
+                }
+              </mat-error>
+            </mat-form-field>
+
+            <!-- Password field -->
+            <mat-form-field class="w-full">
+              <mat-label>Password</mat-label>
+              <input
+                id="password"
+                matInput
+                type="password"
+                autocomplete="new-password"
+                [formField]="signUpForm.password"
+              />
+              <mat-error>
+                @if (
+                  signUpForm.password().touched() &&
+                  signUpForm.password().invalid()
+                ) {
+                  @for (error of signUpForm.password().errors(); track error) {
+                    {{ error.message }}
+                  }
+                }
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- Submit button -->
+          <button
+            type="submit"
+            matButton="filled"
+            class="mt-6 w-full"
+            [disabled]="signUpForm().invalid() || signUpForm().submitting()"
+          >
+            Create your account
+          </button>
+        </form>
+      }
+
+      <a
+        matButton
+        class="mt-2 w-full"
+        routerLink="/"
+      >
+        Back to {{ site().name }}
+      </a>
+    </div>
+  </div>
+
+  <auth-aside />
+</div>

@@ -1,95 +1,60 @@
-<h1>{{ vm.category }}</h1>
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-8 sm:px-10">
+  <a mat-button class="-ml-3 self-start" routerLink="/Forums">
+    <mat-icon svgIcon="arrow-left" />
+    All forums
+  </a>
 
+  @if (category(); as category) {
+    <header class="flex flex-wrap items-end gap-4">
+      <div class="min-w-0 flex-auto">
+        <h1 class="text-4xl font-extrabold tracking-tight">{{ category.title }}</h1>
+        <p class="mt-1 text-md text-neutral-500">{{ category.description }}</p>
+      </div>
+      <a mat-flat-button [routerLink]="['/NewThread', category.uid]">
+        <mat-icon svgIcon="message-square-plus" />
+        New thread
+      </a>
+    </header>
+  }
 
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as message) {
+    <div
+      class="rounded-lg bg-error-50 p-4 text-error-900 dark:bg-error-950 dark:text-error-100"
+      role="alert"
+    >
+      {{ message }}
+    </div>
+  }
 
-<div layout="column">
-	 
-
-	
-<div id="profile" class="page-layout simple tabbed" layout="row" layout-align="center start">
-				<div class="timeline" 
-					 layout="column" 
-					 flex="100" 
-					 flex-gt-sm="80" 
-					 flex-gt-md="60" 
-					 flex-xl="60"
-					 flex-order="2"
-					 flex-order-gt-sm="1">
-						
-					
-					<div layout="row" 
-						 style="margin-top:5px"
-						 layout-align="space-between center">
-						<button ui-sref="app.Forums"
-								   style="max-width: 200px"
-								   class="btn btn-outline-light" 
-								   aria-label="Go Back">
-							<i class="mdi mdi-chevron-left"></i>
-						</button>
-						<md-button 
-								   ng-click="vm.didPressNewThread()"
-								   style="max-width: 200px"
-								   class="btn btn-outline-success"
-								   aria-label="Post Reply">
-							New Thread
-						</md-button>		
-					</div>
-					<md-divider style="margin-top:5px; margin-bottom:5px"></md-divider>
-					<div class="profile-box add-post md-whiteframe-1dp hover-hl"
-						 style="margin-top:5px;"
-						 layout="row"
-						 layout-align="space-between center"
-						 ng-repeat="thread in vm.threadsData.results | orderBy:'-date_modified'"     
-						 ng-click="vm.openThread(thread.uid)"> 
-						<div flex="65">   
-							<strong>{{thread.title}}</strong> 
-						</div>
-						<div flex="5">&nbsp;</div>
-						<div layout="row">							
-							<p>{{thread.pub_date | date:"MMM d, y h:mm:ss a"}}</p>						
-						</div>
-					</div>
-	</div>
-</div> 
-					
-
-	
-<style>
-	
-	.hover-hl {
-		background-color: rgba(255,255,255,0.65);
-	}
-	
-	.hover-hl:hover {
-		background-color: rgba(255,255,255,0.90) !important;
-		cursor: pointer !important;
-		animation-name: SCALE-INFINITE;
-		animation-duration: 0.7s;
-	}
-    @-webkit-keyframes SCALE-INFINITE {
-        0% {
-            -ms-transform: scale(1.0, 1.0); /* IE 9 */
-            -webkit-transform: scale(1.0, 1.0); /* Safari */
-            transform: scale(1.0, 1.0); /* Standard syntax */
+  @if (category()) {
+    <div class="thread-list">
+      @for (thread of threads(); track thread.uid) {
+        <a class="thread-row" [routerLink]="['/ThreadDetail', thread.uid]">
+          <span class="avatar">{{ initials(thread) }}</span>
+          <span class="flex min-w-0 flex-auto flex-col">
+            <span class="truncate text-lg font-semibold">{{ thread.title }}</span>
+            <span class="truncate text-neutral-500">
+              {{ authorName(thread) }} · {{ thread.pub_date | date: 'MMM d, y' }}
+            </span>
+          </span>
+          <span class="hidden shrink-0 flex-col items-end text-neutral-500 sm:flex">
+            <span class="inline-flex items-center gap-1">
+              <mat-icon class="size-4" svgIcon="message-circle" />
+              {{ thread.total_replies }}
+            </span>
+            <span class="text-sm">{{ lastActivity(thread) | date: 'MMM d, h:mm a' }}</span>
+          </span>
+        </a>
+      } @empty {
+        @if (!loading()) {
+          <div class="p-10 text-center text-neutral-500">
+            No threads yet. Be the first to start one.
+          </div>
         }
-		50% {
-            -ms-transform: scale(1.01, 1.01); /* IE 9 */
-            -webkit-transform: scale(1.01, 1.01); /* Safari */
-            transform: scale(1.01, 1.01); /* Standard syntax */
-		}
-        100% {
-            -ms-transform: scale(1.0, 1.0); /* IE 9 */
-            -webkit-transform: scale(1.0, 1.0); /* Safari */
-            transform: scale(1.0, 1.0); /* Standard syntax */
-        }
-    }
-	
-</style>
-
-	<!--
-<div class="profile-box add-post md-whiteframe-1dp clear-bg glass-global">
-	<pre>
-		{{ vm.threadsData | json }}
-	</pre>
+      }
+    </div>
+  }
 </div>
--->

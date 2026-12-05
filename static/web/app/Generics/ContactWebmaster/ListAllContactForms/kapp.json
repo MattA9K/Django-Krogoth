@@ -1,0 +1,8 @@
+{
+  "title": "Contact inbox",
+  "icon": "inbox",
+  "weight": 1,
+  "access": "staff",
+  "show_in_navigation": true,
+  "enabled": true
+}

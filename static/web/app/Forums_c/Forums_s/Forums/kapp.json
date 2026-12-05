@@ -1,0 +1,8 @@
+{
+  "title": "Forums",
+  "icon": "messages-square",
+  "weight": 0,
+  "access": "authenticated",
+  "show_in_navigation": true,
+  "enabled": true
+}

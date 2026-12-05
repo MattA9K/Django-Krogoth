@@ -1,143 +1,76 @@
-<div layout="column" layout-padding>
-	<div id="profile" class="page-layout simple tabbed" layout="row" layout-align="center start">
-				<div class="timeline" 
-					 layout="column" 
-					 flex="100" 
-					 flex-gt-sm="80" 
-					 flex-gt-md="60"
-					 flex-xl="60"
-					 flex-order="2"
-					 flex-order-gt-sm="1">
-					
-					<div layout="row" 
-						 class=" md-whiteframe-2dp"
-						 style="margin-top:5px; background-color:rgba(255,255,255,0.45)"
-						 layout-align="space-between center">
-						<div>
-							<button ng-click="vm.backToCategory()"
-									   style="max-width: 200px"
-									   class="btn btn-outline-light" 
-									   aria-label="Go Back">
-								<i class="mdi mdi-chevron-left"></i>
-							</button>
-						</div>
-					
-						<div flex layout="row" layout-align="center center">
-							<strong>{{vm.opData.title}} {{vm.opData.parent}}</strong> 
-						</div>
-						<div flex="10">
-							&nbsp;
-						</div>
-					</div>
-					
-					<div class="profile-box add-post md-whiteframe-3dp clear-bg glass-global"
-						 flex
-						 layout="column" 
-						 layout-align="space-between stretch">
-						
-						<header layout="row" layout-align="space-between start">
-							<div class="user" layout="row" layout-align="start center">
-								
-								<img ng-if="vm.opData.author.base_user.username !== 'CiniCraft'"
-									 class="avatar" 
-									 ng-src="/static/wow-icons/Achievement_Boss_Mutanus_the_Devourer.png">
-								
-								<img ng-if="vm.opData.author.base_user.usernameauthor_name === 'CiniCraft'"
-									 class="avatar" 
-									 ng-src="/static/wow-icons/Spell_Paladin_HammerOfWrath.png">
-								
-								<div layout="column"> 
-									<div class="title">
-										<span class="username md-accent-color">{{vm.opData.author.base_user.username}}</span>
-									</div>
-									<div class="time">{{vm.opData.pub_date | date:"MMM d, y h:mm:ss a"}}</div>
-								</div>
-							</div>
-						</header>
-						
-						<md-divider></md-divider>
-						
-						<footer class="" layout="column" layout-align="end stretch" layout-padding>
-							<div class="reply" layout="row" layout-fill>
-								<pre>{{vm.opData.content}}</pre>
-							</div>
-						</footer>
-						
-		                <md-divider></md-divider>
-					</div>			  
-					<div ng-repeat="reply in vm.repliesData.results" 
-						 class="profile-box add-post md-whiteframe-1dp clear-bg glass-global"
-						 flex
-						 layout="column" 
-						 layout-align="space-between stretch">
-						
-						<header layout="row" layout-align="space-between start">
-							<div class="user" layout="row" layout-align="start center">
-								<img ng-if="vm.opData.author.base_user.username !== 'CiniCraft'"
-									 class="avatar" 
-									 ng-src="/static/wow-icons/Achievement_Boss_Mutanus_the_Devourer.png">
-								
-								<img ng-if="vm.opData.author.base_user.usernameauthor_name === 'CiniCraft'"
-									 class="avatar" 
-									 ng-src="/static/wow-icons/Spell_Paladin_HammerOfWrath.png">
-								<div layout="column">
-									<div class="title">
-										<span class="username md-accent-color">{{reply.author.base_user.username}}</span>
-									</div>
-									<div class="time">{{reply.pub_date | date:"MMM d, y h:mm:ss a"}}</div>
-								</div>
-							</div>
-						</header>
-		                <md-divider></md-divider>
-						<div class="content clear-bg glass-global">
-							<div class="message">
-								<pre>{{reply.content}}</pre>
-							</div>
-						</div> 
-					</div>
-					
-					
-					
-					<div  class="timeline-item md-whiteframe-1dp clear-bg glass-global" >
-						<footer class="" layout="column" layout-align="space-around end" layout-padding>
-							<div class="reply" layout="row" layout-fill> 
-								<img src="/static/wow-icons/Achievement_Boss_Mutanus_the_Devourer.png" class="avatar"/>
-								<form flex style="background-color:red">
-									<textarea placeholder="add reply..."
-											  ng-model="vm.replyInput"
-											  style="width:100%; min-height: 100px"></textarea>
-								</form>
-							</div>
-							<md-button ng-click="vm.postReply()"
-									   style="max-width: 200px" 
-									   class="btn btn-outline-success"
-									   aria-label="Post Reply">
-										Post Reply
-							</md-button> 
-						</footer>
-					</div>
-					
-				</div>
-		<!--
-		<section class="timeline-tab" layout="row" style="background-color:rgba(0,255,0,0.4);" flex="100">
-			<div style="background-color:rgba(255,0,255,0.4); width:100%">
-			</div>
-		</section>
-		-->
-	</div>
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-8 sm:px-10">
+  @if (thread(); as thread) {
+    <a mat-button class="-ml-3 self-start" [routerLink]="['/ForumCategory', thread.category]">
+      <mat-icon svgIcon="arrow-left" />
+      Back to the forum
+    </a>
+
+    <h1 class="text-4xl font-extrabold tracking-tight break-words">{{ thread.title }}</h1>
+
+    <article class="post">
+      <header class="post-header">
+        <span class="avatar">{{ initials(thread) }}</span>
+        <span class="flex flex-col">
+          <span class="font-semibold">{{ authorName(thread) }}</span>
+          <span class="text-sm text-neutral-500">{{ thread.pub_date | date: 'MMM d, y, h:mm a' }}</span>
+        </span>
+      </header>
+      <div class="post-body">{{ thread.content }}</div>
+    </article>
+
+    <div class="flex items-center gap-2 text-neutral-500">
+      <mat-icon class="size-4" svgIcon="message-circle" />
+      {{ replies().length }} {{ replies().length === 1 ? 'reply' : 'replies' }}
+    </div>
+
+    @for (reply of replies(); track reply.uid) {
+      <article class="post reply">
+        <header class="post-header">
+          <span class="avatar">{{ initials(reply) }}</span>
+          <span class="flex flex-col">
+            <span class="font-semibold">{{ authorName(reply) }}</span>
+            <span class="text-sm text-neutral-500">{{ reply.pub_date | date: 'MMM d, y, h:mm a' }}</span>
+          </span>
+        </header>
+        <div class="post-body">{{ reply.content }}</div>
+      </article>
+    }
+
+    <form class="post flex flex-col gap-3 p-4" (ngSubmit)="postReply()">
+      <mat-form-field class="w-full" subscriptSizing="dynamic">
+        <mat-label>Write a reply</mat-label>
+        <textarea
+          matInput
+          name="reply"
+          rows="4"
+          [(ngModel)]="reply"
+          (keydown.control.enter)="postReply()"
+          (keydown.meta.enter)="postReply()"
+        ></textarea>
+      </mat-form-field>
+      <div class="flex items-center justify-end gap-3">
+        <span class="text-sm text-neutral-500">Ctrl + Enter to post</span>
+        <button mat-flat-button type="submit" [disabled]="posting() || !reply().trim()">
+          <mat-icon svgIcon="reply" />
+          Post reply
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as message) {
+    <a mat-button class="-ml-3 self-start" routerLink="/Forums">
+      <mat-icon svgIcon="arrow-left" />
+      All forums
+    </a>
+    <div
+      class="rounded-lg bg-error-50 p-4 text-error-900 dark:bg-error-950 dark:text-error-100"
+      role="alert"
+    >
+      {{ message }}
+    </div>
+  }
 </div>
-
-
-
-<!--
-
-<div class="profile-box add-post md-whiteframe-1dp clear-bg glass-global">
-	<pre>
-		{{ vm.opData | json }}
-	</pre>
-	<md-divider></md-divider>
-	<pre>
-		{{ vm.repliesData | json }}
-	</pre>
-</div>
--->

@@ -1,0 +1,142 @@
+<div class="flex flex-auto">
+  <div
+    class="flex flex-auto items-center justify-center bg-white p-4 sm:p-12 dark:bg-neutral-950"
+  >
+    <div class="flex w-full max-w-80 flex-col sm:min-w-80">
+      <!-- Logo -->
+      <a routerLink="/">
+        <img
+          class="w-12 dark:invert"
+          src="/static/krogoth_frontend/images/logo/krogoth.svg"
+          alt="Logo"
+        />
+      </a>
+
+      <!-- Title -->
+      <div class="mt-8 text-4xl leading-tight font-extrabold tracking-tight">
+        Sign in
+      </div>
+      @if (site().allow_registration) {
+        <div class="mt-0.5 flex items-baseline font-medium">
+          <div class="text-neutral-500">Don't have an account?</div>
+          <a
+            class="ml-1 underline"
+            routerLink="/auth/sign-up"
+            [queryParams]="{ redirect: redirect() }"
+          >
+            Sign up
+          </a>
+        </div>
+      }
+
+      <!-- Error -->
+      @if (error(); as error) {
+        <div
+          class="mt-8 rounded-lg bg-error-50 p-4 text-error-900 dark:bg-error-950 dark:text-error-100"
+          role="alert"
+        >
+          {{ error }}
+        </div>
+      }
+
+      <!-- Sign in form -->
+      <form
+        class="mt-8"
+        (submit)="signIn($event)"
+      >
+        <div class="flex flex-col gap-y-4">
+          <!-- Username field -->
+          <mat-form-field class="w-full">
+            <mat-label>Username</mat-label>
+            <input
+              id="username"
+              matInput
+              autocomplete="username"
+              [formField]="signInForm.username"
+            />
+            <mat-error>
+              @if (
+                signInForm.username().touched() &&
+                signInForm.username().invalid()
+              ) {
+                @for (error of signInForm.username().errors(); track error) {
+                  {{ error.message }}
+                }
+              }
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Password field -->
+          <mat-form-field
+            appearance="fill"
+            class="w-full"
+          >
+            <mat-label>Password</mat-label>
+            <input
+              id="password"
+              matInput
+              type="password"
+              autocomplete="current-password"
+              [formField]="signInForm.password"
+              #passwordField
+            />
+            <button
+              matIconButton
+              type="button"
+              aria-label="Show password"
+              (click)="
+                passwordField.type === 'password'
+                  ? (passwordField.type = 'text')
+                  : (passwordField.type = 'password')
+              "
+              matSuffix
+            >
+              @if (passwordField.type === 'password') {
+                <mat-icon
+                  class="size-5"
+                  svgIcon="eye"
+                ></mat-icon>
+              }
+              @if (passwordField.type === 'text') {
+                <mat-icon
+                  class="size-5"
+                  svgIcon="eye-off"
+                ></mat-icon>
+              }
+            </button>
+            <mat-error>
+              @if (
+                signInForm.password().touched() &&
+                signInForm.password().invalid()
+              ) {
+                @for (error of signInForm.password().errors(); track error) {
+                  {{ error.message }}
+                }
+              }
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <!-- Submit button -->
+        <button
+          type="submit"
+          matButton="filled"
+          class="mt-6 w-full"
+          [disabled]="signInForm().invalid() || signInForm().submitting()"
+        >
+          Sign in
+        </button>
+
+        <a
+          matButton
+          class="mt-2 w-full"
+          routerLink="/"
+        >
+          Back to {{ site().name }}
+        </a>
+      </form>
+    </div>
+  </div>
+
+  <auth-aside />
+</div>

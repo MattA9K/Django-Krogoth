@@ -1,44 +1,49 @@
-<h1>{{ vm.viewName }}</h1>
+<div class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8 sm:px-10">
+  <a mat-button class="-ml-3 self-start" routerLink="/ListAllContactForms">
+    <mat-icon svgIcon="arrow-left" />
+    Contact inbox
+  </a>
 
-<div layout="row">
-  <div flex="10"></div>
-  <div flex style="background-color:white;" md-whiteframe>
-
-
-    <div layout="column" layout-padding ng-if="!vm.notFound">
-
-      <div>
-        <span class="md-display-1">{{vm.viewData.title}}</span>
-      </div>
-      <div>
-        <small>Sent from {{vm.viewData.sender}} on {{vm.viewData.pub_date | date:"MM/dd/yyyy 'at' h:mma"}}</small>
-      </div>
-      <div>
-        <pre>
-            		{{vm.viewData.body}}
-            	</pre>
-      </div>
-
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as message) {
+    <div
+      class="rounded-lg bg-error-50 p-4 text-error-900 dark:bg-error-950 dark:text-error-100"
+      role="alert"
+    >
+      {{ message }}
     </div>
+  }
 
-    <div>
-      <div ng-if="!vm.infoBox">
-        <md-button class="md-warn" ng-click="vm.deleteThis()">Archive Message</md-button>
+  @if (message(); as message) {
+    <header class="flex flex-col gap-2">
+      <h1 class="text-4xl font-extrabold tracking-tight break-words">{{ message.title }}</h1>
+      <div class="flex flex-wrap items-center gap-x-2 text-neutral-500">
+        <span>From</span>
+        <a class="font-medium text-primary-600 hover:underline dark:text-primary-400" [href]="'mailto:' + message.sender">
+          {{ message.sender }}
+        </a>
+        <span>· {{ message.pub_date | date: 'EEEE, MMMM d, y, h:mm a' }}</span>
+        @if (message.is_hidden) {
+          <span class="archived">archived</span>
+        }
       </div>
-      <div ng-if="vm.infoBox" class="background-color:rgba(255,255,0,0.3);color:rgba(55,55,0,0.95)">
-        <span class="md-subhead">{{ vm.infoBox }}</span>
-      </div>
+    </header>
+
+    <div class="message-body">{{ message.body }}</div>
+
+    <div class="flex flex-wrap justify-end gap-2">
+      @if (!message.is_hidden) {
+        <button mat-stroked-button [disabled]="archiving()" (click)="archive()">
+          <mat-icon svgIcon="archive" />
+          Archive
+        </button>
+      }
+      <a mat-flat-button [href]="replyLink()">
+        <mat-icon svgIcon="reply" />
+        Reply by email
+      </a>
     </div>
-
-    <!-- 404 CONTACT FORM WITH ID NOT FOUND -->
-    <div layout="column" layout-padding ng-if="vm.notFound">
-      <h1>
-        <pre>{{vm.notFound}}</pre>
-      </h1>
-      <div>
-        contactFormId: <pre>{{vm.contactFormId}}</pre>
-      </div>
-    </div>      
-  </div>
-  <div flex="10"></div>
+  }
 </div>

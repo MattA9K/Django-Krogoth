@@ -1,0 +1,8 @@
+{
+  "title": "Forum",
+  "icon": "folder",
+  "weight": 1,
+  "access": "authenticated",
+  "show_in_navigation": false,
+  "enabled": true
+}

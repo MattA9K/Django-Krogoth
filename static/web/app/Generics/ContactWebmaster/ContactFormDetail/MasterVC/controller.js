@@ -1,64 +1,53 @@
-(function () {
-  'use strict';
-  angular.module('app.FUSE_APP_NAME').controller('FUSE_APP_NAMEController', FUSE_APP_NAMEController);
+// One contact message: /ContactFormDetail/<id> (staff only). Opening it marks it as read.
+const API = '/krogoth_examples/contact/detail/';
 
-  function FUSE_APP_NAMEController($log, $state, GenericContactDetail) {
-    let vm = this;
-    vm.$onInit = onInit;
-    vm.$onDestroy = onDestroy;
+export default class {
+  messageId = Number(kg.path()[0]);
+  message = kg.signal(null);
+  loading = kg.signal(true);
+  error = kg.signal('');
+  archiving = kg.signal(false);
 
-    vm.viewName = 'FUSE_APP_NAME';
-    vm.viewDidLoad = viewDidLoad;
-
-    vm.loadData = loadData;
-    vm.deleteThis = deleteThis;
-    vm.notFound404 = notFound404;
-
-
-
-    vm.contactFormId = -1;
-
-    vm.viewData = {};
-
-
-    function onInit() {
-      vm.viewDidLoad();
+  replyLink = kg.computed(() => {
+    const message = this.message();
+    if (!message) {
+      return '';
     }
+    const subject = encodeURIComponent(`Re: ${message.title}`);
+    return `mailto:${message.sender}?subject=${subject}`;
+  });
 
-    function onDestroy() {
+  constructor() {
+    this.load();
+  }
 
+  async load() {
+    if (!Number.isInteger(this.messageId)) {
+      this.error.set('No message was chosen.');
+      this.loading.set(false);
+      return;
     }
-
-    function viewDidLoad() {
-      $log.log('FUSE_APP_NAME did finish loading');
-      if ($state.params.contactFormId) {
-        vm.contactFormId = $state.params.contactFormId;
-        vm.loadData();
-      } else {
-        vm.notFound404();
-      }
-    }
-
-    function loadData() {
-      GenericContactDetail.getById(vm.contactFormId)
-        .then(function(responseData) {
-        vm.viewData = responseData;
-      });
-    }
-
-    function deleteThis() {
-      GenericContactDetail.deleteById(vm.contactFormId)
-        .then(function(responseData) {
-        if (responseData.result === "SUCCESS") {
-          vm.infoBox = "This message has been archived, it won't be displayed in the list anymore.";
-        } else {
-          vm.infoBox = "Something bad happened, failed to archive this message.";
-        }
-      });
-    }
-
-    function notFound404() {
-      vm.notFound = "404 NOT FOUND";
+    try {
+      const message = await kg.http.get(`${API}${this.messageId}/`);
+      this.message.set(message);
+      kg.title(message.title);
+    } catch (error) {
+      this.error.set(error?.status === 404 ? 'This message does not exist.' : kg.describeError(error));
+    } finally {
+      this.loading.set(false);
     }
   }
-})();
+
+  async archive() {
+    this.archiving.set(true);
+    try {
+      await kg.http.delete(`${API}${this.messageId}/`);
+      kg.snack('Message archived');
+      kg.navigate('/ListAllContactForms');
+    } catch (error) {
+      kg.snack(kg.describeError(error));
+    } finally {
+      this.archiving.set(false);
+    }
+  }
+}

@@ -1,1 +1,30 @@
-/**//**/
+.message-body {
+  padding: 1.5rem;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: 1rem;
+  background: var(--color-white);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.archived {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-neutral-600);
+  background: var(--color-neutral-100);
+}
+
+:host-context(.scheme-dark) .message-body {
+  border-color: var(--color-neutral-800);
+  background: var(--color-neutral-900);
+}
+
+:host-context(.scheme-dark) .archived {
+  color: var(--color-neutral-300);
+  background: var(--color-neutral-800);
+}

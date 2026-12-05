@@ -1,0 +1,8 @@
+{
+  "title": "Message",
+  "icon": "mail-open",
+  "weight": 2,
+  "access": "staff",
+  "show_in_navigation": false,
+  "enabled": true
+}

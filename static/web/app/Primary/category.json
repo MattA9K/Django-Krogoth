@@ -1,5 +1,6 @@
 {
-  "icon": "entypo entypo-window",
-  "prefix": "ENTYPO",
-  "weight": 1
+  "title": "Krogoth",
+  "icon": "house",
+  "weight": 0,
+  "description": "Start here"
 }

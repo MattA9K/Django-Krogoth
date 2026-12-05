@@ -1,72 +1,66 @@
-<div layout="row" layout-align="center center" style="height:100px;">
-			&nbsp;
-        </div>
-
-<div layout="row">
-    <div flex="10"></div>
-    <div flex style="background-color:white;" md-whiteframe layout-margin>
-
-        <div layout="row" layout-align="center center" layout-padding>
-			<span class="md-display-2" ng-if="vm.messageUI === ''">Contact Us</span>
-			<div ng-if="vm.messageUI !== ''">
-                <span class="md-display-2">Thank you.</span>
-            </div>
-        </div>
-        <div layout="column" layout-padding>
-            <md-input-container  ng-if="vm.messageUI === ''">
-                <label>Subject</label>
-                <input required ng-model="vm.formData.title">
-            </md-input-container>
-
-            <md-input-container  ng-if="vm.messageUI === ''">
-                <label>Your Email</label>
-                <input required
-                       type="email"
-                       name="sender"
-                       ng-model="vm.formData.sender"
-                       maxlength="120"
-                       ng-pattern="/^.+@.+\..+$/"/>
-
-                <div ng-messages="vm.formData.sender.$error" role="alert">
-                    <div ng-message-exp="['required', 'maxlength', 'pattern']">
-                        A valid email address is required.
-                    </div>
-                </div>
-            </md-input-container>
-
-            <md-input-container  ng-if="vm.messageUI === ''">
-                <label>Please enter any questions or concerns here.</label>
-                <textarea required
-                          name="sender"
-                          ng-model="vm.formData.body">
-                </textarea>
-                <div ng-messages="vm.formData.sender.$error" role="alert">
-                    <div ng-message-exp="['required']">
-                        Your message content is required.
-                    </div>
-                </div>
-            </md-input-container>
-            <div layout="row" layout-align="center center">
-                <md-button ng-click="vm.submitForm()"
-                           class="md-button md-primary md-raised"
-                           type="submit"
-                           ng-if="vm.shouldHideBtn === false">
-                    Submit</md-button>
-            </div>
-            <div ng-if="vm.messageUI !== ''">
-                <div style="height:80px"></div>
-            </div>
-
-            <div ng-if="vm.messageUI !== ''">
-                <span class="md-display-1"></span>
-
-                <span>{{vm.messageUI}}</span>
-
-            </div>
-            <div ng-if="vm.messageUI !== ''">
-                <span style="height:100px"></span>
-            </div>
-        </div>
+<div class="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 py-10 sm:px-10">
+  @if (sent()) {
+    <div class="flex flex-col items-center gap-4 py-16 text-center">
+      <span class="done-icon">
+        <mat-icon class="size-8" svgIcon="circle-check" />
+      </span>
+      <h1 class="text-4xl font-extrabold tracking-tight">Thank you</h1>
+      <p class="max-w-md text-lg text-neutral-500">
+        Your message was sent. We'll get back to you at {{ sender() }} soon.
+      </p>
+      <button mat-stroked-button (click)="reset()">Send another message</button>
     </div>
-    <div flex="10"></div>
+  } @else {
+    <header>
+      <h1 class="text-4xl font-extrabold tracking-tight">Contact us</h1>
+      <p class="mt-1 text-lg text-neutral-500">
+        Questions, ideas or problems? Send us a message.
+      </p>
+    </header>
+
+    @if (error(); as message) {
+      <div
+        class="rounded-lg bg-error-50 p-4 text-error-900 dark:bg-error-950 dark:text-error-100"
+        role="alert"
+      >
+        {{ message }}
+      </div>
+    }
+
+    <form #contactForm="ngForm" class="flex flex-col gap-2" (ngSubmit)="send(contactForm)">
+      <mat-form-field class="w-full">
+        <mat-label>Subject</mat-label>
+        <input matInput name="title" required maxlength="255" [(ngModel)]="title" />
+        <mat-error>A subject is required.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field class="w-full">
+        <mat-label>Your email</mat-label>
+        <input
+          matInput
+          name="sender"
+          type="email"
+          autocomplete="email"
+          required
+          email
+          maxlength="120"
+          [(ngModel)]="sender"
+        />
+        <mat-error>Enter a valid email address.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field class="w-full">
+        <mat-label>Message</mat-label>
+        <textarea matInput name="body" required rows="8" [(ngModel)]="body"></textarea>
+        <mat-error>Write your message.</mat-error>
+      </mat-form-field>
+
+      <div class="flex justify-end">
+        <button mat-flat-button type="submit" [disabled]="sending()">
+          <mat-icon svgIcon="send" />
+          Send message
+        </button>
+      </div>
+    </form>
+  }
 </div>

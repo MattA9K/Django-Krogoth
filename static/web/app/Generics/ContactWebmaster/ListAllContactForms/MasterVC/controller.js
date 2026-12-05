@@ -1,37 +1,33 @@
-(function () {
-    'use strict';
-    angular.module('app.FUSE_APP_NAME').controller('FUSE_APP_NAMEController', FUSE_APP_NAMEController);
+// Messages sent with the Contact us KApp (staff only).
+export default class {
+  messages = kg.signal([]);
+  loading = kg.signal(true);
+  error = kg.signal('');
+  showArchived = kg.signal(kg.storage.get('showArchived', false));
 
-    function FUSE_APP_NAMEController($log, ContactFormList, $state) {
-        let vm = this;
-        vm.$onInit = onInit;
-        vm.$onDestroy = onDestroy;
+  visible = kg.computed(() =>
+    this.messages().filter((message) => this.showArchived() || !message.is_hidden)
+  );
+  unread = kg.computed(
+    () => this.messages().filter((message) => !message.was_read && !message.is_hidden).length
+  );
 
-        vm.viewName = 'FUSE_APP_NAME';
-        vm.viewDidLoad = viewDidLoad;
-		vm.openURI = openURI;
-        vm.submissions = [];
-        
-        vm.showArchived = false;
+  constructor() {
+    // Remember the toggle between visits.
+    kg.effect(() => kg.storage.set('showArchived', this.showArchived()));
+    this.load();
+  }
 
-        function onInit() {
-            vm.viewDidLoad();
-        }
-
-        function onDestroy() {
-
-        }
-
-        function viewDidLoad() {
-            $log.log('FUSE_APP_NAME did finish loading');
-            ContactFormList.makeRequest()
-            	.then(function(responseData) {
-                	vm.submissions = responseData.items;
-            });
-        }
-        
-        function openURI(contactFormId) {
-        	$state.go("app.ContactFormDetail", {"contactFormId": contactFormId});
-        }
+  async load() {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const data = await kg.http.get('/krogoth_examples/contact/list/');
+      this.messages.set(data.items ?? []);
+    } catch (error) {
+      this.error.set(kg.describeError(error));
+    } finally {
+      this.loading.set(false);
     }
-})();
+  }
+}

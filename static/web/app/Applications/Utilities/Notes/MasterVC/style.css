@@ -1,1 +1,110 @@
-/**//**/
+/* Fill the page: on large screens the list and the editor scroll on their
+   own; on small screens the page scrolls. */
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.notes {
+  min-height: calc(100dvh - 3.5rem);
+}
+
+@media (min-width: 1024px) {
+  .notes {
+    min-height: 0;
+  }
+}
+
+.note-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+/* Side by side with the editor: the list gets a fixed width and a divider.
+   On small screens it fills the page on its own. */
+@media (min-width: 768px) {
+  .note-list {
+    width: 22rem;
+    flex: 0 0 auto;
+    border-right: 1px solid var(--color-neutral-200);
+  }
+}
+
+.editor {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.note-list.collapsed,
+.editor.collapsed {
+  display: none;
+}
+
+.note-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.note-row:hover {
+  background: var(--color-neutral-100);
+}
+
+.note-row.active {
+  border-left-color: var(--color-primary-600);
+  background: var(--color-primary-50);
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.note-title,
+.note-body {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+
+.note-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.note-body {
+  flex: 1 1 auto;
+  min-height: 16rem;
+  resize: none;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
+:host-context(.scheme-dark) .note-list,
+:host-context(.scheme-dark) .editor-toolbar {
+  border-color: var(--color-neutral-800);
+}
+
+:host-context(.scheme-dark) .note-row:hover {
+  background: var(--color-neutral-900);
+}
+
+:host-context(.scheme-dark) .note-row.active {
+  background: rgba(59, 130, 246, 0.12);
+}

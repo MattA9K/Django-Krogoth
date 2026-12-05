@@ -1,0 +1,13 @@
+{
+  "/api": { "target": "http://localhost:80", "secure": false },
+  "/api-auth": { "target": "http://localhost:80", "secure": false },
+  "/rest-auth": { "target": "http://localhost:80", "secure": false },
+  "/accounts": { "target": "http://localhost:80", "secure": false },
+  "/krogoth_gantry": { "target": "http://localhost:80", "secure": false },
+  "/krogoth_examples": { "target": "http://localhost:80", "secure": false },
+  "/kapp_notes": { "target": "http://localhost:80", "secure": false },
+  "/admin_a9k": { "target": "http://localhost:80", "secure": false },
+  "/media": { "target": "http://localhost:80", "secure": false },
+  "/static": { "target": "http://localhost:80", "secure": false },
+  "/ws": { "target": "ws://localhost:80", "secure": false, "ws": true }
+}

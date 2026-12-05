@@ -1,80 +1,45 @@
-<div layout="column">
-	 
+<div class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8 sm:px-10">
+  <a mat-button class="-ml-3 self-start" [routerLink]="['/ForumCategory', categoryId]">
+    <mat-icon svgIcon="arrow-left" />
+    Back to {{ category()?.title ?? 'the forum' }}
+  </a>
 
-	
-<div id="profile" class="page-layout simple tabbed" layout="row" layout-align="center start">
-				<div class="timeline" 
-					 layout="column" 
-					 flex="100" 
-					 flex-gt-sm="80" 
-					 flex-gt-md="60" 
-					 flex-xl="60"
-					 flex-order="2"
-					 flex-order-gt-sm="1">
+  <header>
+    <h1 class="text-4xl font-extrabold tracking-tight">New thread</h1>
+    @if (category(); as category) {
+      <p class="mt-1 text-md text-neutral-500">in {{ category.title }}</p>
+    }
+  </header>
 
-					<div layout="row" 
-						 class=" md-whiteframe-2dp"
-						 style="margin-top:5px; background-color:rgba(255,255,255,0.45)"
-						 layout-align="space-between center">
-						<div>
-							<button ng-click="vm.didPressGoBack()"
-									   style="max-width: 200px"
-									   class="btn btn-outline-light" 
-									   aria-label="Post Reply">
-								<i class="mdi mdi-chevron-left"></i>
-							</button>
-						</div>
-					
-						<div>
-							<strong>Create New Thread For {{vm.category}}</strong>
-						</div>
-						
-						<div flex="5">
-							&nbsp;
-						</div>
-					</div>
+  @if (error(); as message) {
+    <div
+      class="rounded-lg bg-error-50 p-4 text-error-900 dark:bg-error-950 dark:text-error-100"
+      role="alert"
+    >
+      {{ message }}
+    </div>
+  }
 
-					
+  <form #threadForm="ngForm" class="flex flex-col gap-2" (ngSubmit)="submit(threadForm)">
+    <mat-form-field class="w-full">
+      <mat-label>Title</mat-label>
+      <input matInput name="title" required maxlength="120" [(ngModel)]="title" />
+      <mat-hint align="end">{{ title().length }} / 120</mat-hint>
+      <mat-error>Give your thread a title.</mat-error>
+    </mat-form-field>
 
-					<div class="timeline-item md-whiteframe-1dp" 
-						 style="background-color:rgba(255,255,255,0.25)">
-						
-						<header layout-padding>
-							<form name="threadForm">
-							  <md-input-container class="md-block">
-								<label>New Thread Title</label>
-								<input md-maxlength="45" 
-									   required md-no-asterisk 
-									   name="description" 
-									   ng-model="vm.threadTitle">
-								<div ng-messages="threadForm.description.$error">
-								  <div ng-message="required">This is required.</div>
-								  <div ng-message="md-maxlength">The description must be less than 30 characters long.</div>
-								</div>
-							  </md-input-container>
-							</form>
-						</header>
-						
-						<footer class="" layout="column" layout-align="end stretch" layout-padding>
-							<div class="reply" layout="row" layout-fill>
-								<img src="/static/styles/assets/images/avatars/profile.jpg" class="avatar"/>
-								<form flex style="background-color:red">
-									<textarea placeholder="Start writing something..."
-											  ng-model="vm.threadInput"
-											  style="width:100%; min-height: 100px"></textarea>
-								</form>
-							</div>
-							<div layout="row" layout-align="end center">
-								<md-button 
-										   ng-click="vm.didPressNewThread()"
-										   style="max-width: 200px"
-										   class="btn btn-outline-success"
-										   aria-label="Post Reply">
-									Submit
-								</md-button>	
-							</div>
-						</footer>
-				</div>
-	</div>
-	</div>
+    <mat-form-field class="w-full">
+      <mat-label>What would you like to say?</mat-label>
+      <textarea matInput name="content" required rows="10" [(ngModel)]="content"></textarea>
+      <mat-error>Write something for others to reply to.</mat-error>
+    </mat-form-field>
+
+    <div class="flex justify-end gap-2">
+      <a mat-button [routerLink]="['/ForumCategory', categoryId]">Cancel</a>
+      <button mat-flat-button type="submit" [disabled]="posting()">
+        <mat-icon svgIcon="send" />
+        Post thread
+      </button>
+    </div>
+  </form>
 </div>

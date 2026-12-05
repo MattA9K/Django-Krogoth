@@ -1,72 +1,65 @@
-<h1>{{ vm.viewName }}</h1>
-
-<div layout="row">
-    <div flex="10"></div>
-    <div flex style="background-color:white;" md-whiteframe>
-        <div layout="row">
-            <div>
-                Total Contact Form Submissions: <span>{{ vm.submissions.length }}</span>
-            </div>
-            <div>
-                <md-switch ng-model="vm.showArchived" aria-label="Show Archived">
-                    Show Archived
-                </md-switch>
-            </div>
-        </div>
-
-        <div layout="column" layout-padding ng-if="!vm.notFound">
-
-            <div ng-repeat="item in vm.submissions">
-                <div layout="row" 
-                     class="list-item"
-                     layout-align="space-around center"
-                     ng-if="(item.is_hidden === false || vm.showArchived === true)">
-                    <div><md-button ng-click="vm.openURI(item.id)">{{item.title}}</md-button></div>
-                    <div><small>{{item.pub_date | date:"MM/dd/yyyy 'at' h:mma"}}</small></div>
-                    <div ng-if="item.was_read === false"><span class="label alert">unread</span></div>
-                    <div ng-if="item.is_hidden === true"><span class="label dark">archived</span></div>
-                </div>
-                
-            </div>
-
-        </div>
-
-
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-8 sm:px-10">
+  <header class="flex flex-wrap items-end gap-4">
+    <div class="flex-auto">
+      <h1 class="text-4xl font-extrabold tracking-tight">Contact inbox</h1>
+      <p class="mt-1 text-md text-neutral-500">
+        {{ unread() }} unread · {{ messages().length }} in total
+      </p>
     </div>
-    <div flex="10"></div>
+    <mat-slide-toggle [checked]="showArchived()" (change)="showArchived.set($event.checked)">
+      Show archived
+    </mat-slide-toggle>
+    <button mat-icon-button aria-label="Refresh" (click)="load()">
+      <mat-icon svgIcon="refresh-cw" />
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as message) {
+    <div
+      class="rounded-lg bg-error-50 p-4 text-error-900 dark:bg-error-950 dark:text-error-100"
+      role="alert"
+    >
+      {{ message }}
+    </div>
+  }
+
+  <div class="inbox">
+    @for (message of visible(); track message.id) {
+      <a
+        class="inbox-row"
+        [class.unread]="!message.was_read"
+        [routerLink]="['/ContactFormDetail', message.id]"
+      >
+        <mat-icon
+          class="shrink-0 text-neutral-400"
+          [svgIcon]="message.was_read ? 'mail-open' : 'mail'"
+        />
+        <span class="flex min-w-0 flex-auto flex-col">
+          <span class="truncate subject">{{ message.title }}</span>
+          <span class="truncate text-neutral-500">{{ message.sender }}</span>
+        </span>
+        @if (message.is_hidden) {
+          <span class="badge">archived</span>
+        } @else if (!message.was_read) {
+          <span class="badge badge-new">new</span>
+        }
+        <span class="shrink-0 text-sm text-neutral-500">
+          {{ message.pub_date | date: 'MMM d, h:mm a' }}
+        </span>
+      </a>
+    } @empty {
+      @if (!loading() && !error()) {
+        <div class="p-10 text-center text-neutral-500">
+          @if (messages().length) {
+            Every message is archived.
+          } @else {
+            No messages yet. They arrive here from the Contact us page.
+          }
+        </div>
+      }
+    }
+  </div>
 </div>
-
-<style>
-
-
-    .list-item {
-      border-style: solid;
-	  border-width: 1px 0px 0px 0px;
-    }
-    
-    .label {
-        color:white;
-        background-color:rgb(155, 155, 155);
-        padding: 5px;
-        margin:3px;
-        border-radius: 8px;
-    }
-
-
-    .alert {
-        background-color:rgb(255,55,55);
-    }
-
-    .main {
-        background-color:rgb(55,55,255);
-    }
-
-    .success {
-        background-color:rgb(55,175,55);
-    }
-
-    .dark {
-        background-color:rgb(55,55,55);
-    }
-
-</style>

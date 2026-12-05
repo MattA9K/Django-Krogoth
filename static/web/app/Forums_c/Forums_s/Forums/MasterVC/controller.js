@@ -1,53 +1,70 @@
-(function() {
-    'use strict';
-    angular.module('app.FUSE_APP_NAME').controller('FUSE_APP_NAMEController', FUSE_APP_NAMEController);
+// Lists the forum categories. Opening one shows its threads (ForumCategory KApp).
+const API = '/krogoth_examples/forum_viewsets/';
 
-    function FUSE_APP_NAMEController(ForumCategoryREST, $state) {
-        var vm = this;
-        vm.$onInit = onInit;
-        vm.viewName = 'FUSE_APP_NAME';
-        vm.viewDidLoad = viewDidLoad;
+// The API pages its results ({ count, results }) unless pagination is off.
+const rows = (data) => (Array.isArray(data) ? data : (data?.results ?? []));
 
+const slug = (text) =>
+  text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
 
-        vm.loadCategories = loadCategories;
-        vm.didPressCategory = didPressCategory;
-        vm.categoriesData = {};
+export default class {
+  categories = kg.signal([]);
+  loading = kg.signal(true);
+  error = kg.signal('');
+  isStaff = kg.auth.isStaff;
 
+  // "New forum" form, for staff.
+  adding = kg.signal(false);
+  saving = kg.signal(false);
+  newTitle = kg.signal('');
+  newDescription = kg.signal('');
 
-        function onInit() {
-            vm.viewDidLoad();
-        }
+  constructor() {
+    this.load();
+  }
 
-        function loadCategories() {
-            ForumCategoryREST.getCategories().then(function(data) {
-                vm.categoriesData = data;
-            });
-        }
-
-        function viewDidLoad() {
-            console.log('FUSE_APP_NAME did finish loading');
-            vm.loadCategories();
-        }
-
-
-        function didPressCategory(uid) {
-            $state.go('app.ForumCategory', {
-                'catId': uid
-            });
-        }
-
+  async load() {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const data = await kg.http.get(`${API}ForumThreadCategory/`);
+      this.categories.set(
+        rows(data).sort((a, b) => a.weight - b.weight || a.title.localeCompare(b.title))
+      );
+    } catch (error) {
+      this.error.set(kg.describeError(error));
+    } finally {
+      this.loading.set(false);
     }
-})();
+  }
 
-
-/*
-sh /Vol
-*/
-
-/*
-sh /Volumes/MBP_Backup/arm-prime/docker/KILL_ALL_.sh
-*/
-
-/*
-sh /Volumes/MBP_Backup/arm-prime/docker/run-docker-installed.sh
-*/
+  async addCategory() {
+    const title = this.newTitle().trim();
+    if (!title) {
+      return;
+    }
+    this.saving.set(true);
+    try {
+      await kg.http.post(`${API}ForumThreadCategory/`, {
+        uid: slug(title) || `forum-${Date.now()}`,
+        title,
+        description: this.newDescription().trim() || 'No description.',
+        weight: this.categories().length,
+      });
+      this.newTitle.set('');
+      this.newDescription.set('');
+      this.adding.set(false);
+      kg.snack(`Created "${title}"`);
+      await this.load();
+    } catch (error) {
+      kg.snack(kg.describeError(error));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

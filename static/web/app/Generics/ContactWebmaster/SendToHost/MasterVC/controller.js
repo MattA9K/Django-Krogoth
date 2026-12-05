@@ -1,56 +1,38 @@
-(function () {
-    'use strict';
-    angular.module('app.FUSE_APP_NAME').controller('FUSE_APP_NAMEController', FUSE_APP_NAMEController);
+// A contact form anyone can use. Messages appear in the Contact inbox KApp
+// (staff only) and in the Django admin.
+export default class {
+  title = kg.signal('');
+  sender = kg.signal(kg.auth.user()?.email ?? '');
+  body = kg.signal('');
 
-    function FUSE_APP_NAMEController($log, ContactRESTful) {
-        let vm = this;
-        vm.$onInit = onInit;
-        vm.$onDestroy = onDestroy;
+  sending = kg.signal(false);
+  sent = kg.signal(false);
+  error = kg.signal('');
 
-        vm.viewName = 'FUSE_APP_NAME';
-        vm.viewDidLoad = viewDidLoad;
-        
-        
-        vm.submitForm = submitForm;
-        vm.didGetResult = didGetResult;
-
-		vm.formData = {};
-        vm.debugResult = {};
-
-        vm.messageUI = "";
-        vm.shouldHideBtn = false;
-
-        function onInit() {
-            vm.viewDidLoad();
-        }
-
-        function onDestroy() {
-
-        }
-
-        function didGetResult(result) {
-            if (vm.debugResult.result === "SUCCESS") {
-            	vm.formData = {};
-                vm.shouldHideBtn = true;
-                vm.messageUI = "Thank you, we'll get back to you shortly.";
-            } else {
-            	vm.messageUI = "Something went wrong, please make sure you've included the suject and emaiil then try again.";
-            }
-        }
-
-        function submitForm() {
-
-            ContactRESTful.createContactForm(vm.formData)
-            	.then(function(responseData) {
-            		vm.debugResult = responseData;
-                	vm.didGetResult(vm.debugResult);
-            });
-        
-        }
-        
-
-        function viewDidLoad() {
-            $log.log('FUSE_APP_NAME did finish loading');
-        }
+  async send(form) {
+    if (form.invalid) {
+      form.control.markAllAsTouched();
+      return;
     }
-})();
+    this.sending.set(true);
+    this.error.set('');
+    try {
+      await kg.http.post('/krogoth_examples/contact/create/', {
+        title: this.title().trim(),
+        sender: this.sender().trim(),
+        body: this.body().trim(),
+      });
+      this.sent.set(true);
+    } catch (error) {
+      this.error.set(kg.describeError(error));
+    } finally {
+      this.sending.set(false);
+    }
+  }
+
+  reset() {
+    this.title.set('');
+    this.body.set('');
+    this.sent.set(false);
+  }
+}

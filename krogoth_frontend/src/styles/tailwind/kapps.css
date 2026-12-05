@@ -1,0 +1,40 @@
+/* -------------------------------------------------------------------------- */
+/* Tailwind classes for KApps                                                 */
+/* -------------------------------------------------------------------------- */
+/* Tailwind only generates the classes it finds in source files when the
+   frontend is built. KApps are edited in the database after that, so:
+   1. the bundled KApps in static/web/app are scanned, and
+   2. a set of commonly used classes is always generated, so KApps written in
+      the KApp Studio can use them. For anything else, put CSS in the KApp's
+      style.css, or rebuild the frontend after saving the KApp to
+      static/web/app. */
+@source "../../../../static/web/app";
+
+/* Layout */
+@source inline("{sm:,md:,lg:,}{block,inline-block,inline,flex,inline-flex,grid,hidden,contents}");
+@source inline("{sm:,md:,lg:,}{flex-row,flex-col,flex-wrap,flex-auto,flex-1,flex-none,shrink-0,grow,items-start,items-center,items-end,items-baseline,items-stretch,justify-start,justify-center,justify-end,justify-between,justify-around,self-start,self-center,self-end,order-first,order-last}");
+@source inline("{sm:,md:,lg:,}grid-cols-{1,2,3,4,5,6,12}");
+@source inline("{sm:,md:,lg:,}col-span-{1,2,3,4,5,6,12,full}");
+@source inline("{sm:,md:,lg:,}{gap,gap-x,gap-y,p,px,py,pt,pr,pb,pl,m,mx,my,mt,mr,mb,ml,space-x,space-y}-{0,0.5,1,1.5,2,2.5,3,4,5,6,8,10,12,16,20,24}");
+@source inline("{mx-auto,ml-auto,mr-auto,my-auto}");
+@source inline("{relative,absolute,fixed,sticky,inset-0,top-0,right-0,bottom-0,left-0,z-0,z-10,z-20,z-50}");
+
+/* Sizing and overflow */
+@source inline("{sm:,md:,lg:,}{w,h,size}-{full,auto,screen,fit,4,5,6,8,10,12,16,20,24,32,40,48,64,80,96}");
+@source inline("{sm:,md:,lg:,}max-w-{xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,full,prose,screen-xl}");
+@source inline("{min-w-0,min-h-0,min-h-full,min-h-screen,max-h-96,overflow-auto,overflow-hidden,overflow-x-auto,overflow-y-auto,truncate,whitespace-nowrap,whitespace-pre-line,whitespace-pre-wrap,break-words,break-all}");
+@source inline("{object-cover,object-contain,aspect-video,aspect-square}");
+
+/* Typography */
+@source inline("{sm:,md:,lg:,}text-{2xs,xs,sm,base,md,lg,xl,2xl,3xl,4xl,5xl}");
+@source inline("{font-normal,font-medium,font-semibold,font-bold,font-extrabold,font-mono,italic,underline,no-underline,hover:underline,uppercase,lowercase,capitalize,tracking-tight,tracking-wide,leading-tight,leading-6,text-left,text-center,text-right,line-through,line-clamp-2,line-clamp-3,prose}");
+
+/* Colors */
+@source inline("{dark:,hover:,}{text,bg,border}-{neutral,primary,error,red,amber,green,blue}-{50,100,200,300,400,500,600,700,800,900,950}");
+@source inline("{dark:,hover:,}{text,bg,border}-{white,black,transparent}");
+
+/* Borders, effects, interaction */
+@source inline("{border,border-0,border-2,border-t,border-b,border-l,border-r,border-dashed,divide-y,divide-x}");
+@source inline("{rounded,rounded-sm,rounded-md,rounded-lg,rounded-xl,rounded-2xl,rounded-full,rounded-none}");
+@source inline("{shadow,shadow-sm,shadow-md,shadow-lg,shadow-xl,shadow-none,hover:shadow-md,hover:shadow-lg,ring-1,ring-2}");
+@source inline("{opacity-0,opacity-50,opacity-75,cursor-pointer,cursor-default,select-none,pointer-events-none,transition,transition-all,duration-200,ease-in-out}");
