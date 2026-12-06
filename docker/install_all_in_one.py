@@ -23,6 +23,7 @@ Options:
     --no-superuser    do not prompt for a Django superuser at the end
 """
 import argparse
+import collections
 import os
 import subprocess
 import sys
@@ -129,8 +130,10 @@ def run(cmd, quiet=False, check=True, retries=1, retry_delay=5):
         try:
             with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
                 dots = 0
+                tail = collections.deque(maxlen=40)  # shown if a quiet step fails
                 for line in proc.stdout:
                     text = line.decode('utf-8', errors='replace')
+                    tail.append(text)
                     if quiet:
                         dots += 1
                         if dots % 5 == 0:
@@ -143,6 +146,10 @@ def run(cmd, quiet=False, check=True, retries=1, retry_delay=5):
             raise InstallError("Command not found: %s" % cmd[0])
         if quiet:
             print()
+            if exit_code != 0 and tail:
+                print(bc.WARNING + "  last lines of output:" + bc.ENDC)
+                for text in tail:
+                    print(cstr(92) + '<◈═══◘▸' + cstr(0) + cstr(33) + text.replace(SQL_PASS, '********'), end=cstr(0))
         if exit_code == 0:
             break
         if attempt < retries:
@@ -312,8 +319,11 @@ def install(args):
     # krogoth_gantry's migrations are generated here (they are gitignored). The
     # database is new, so migration files left by an earlier install are deleted
     # first: they may have been written by an older Django and no longer import.
+    # A fresh clone has no krogoth_gantry/migrations folder at all.
     run(['docker', 'exec', APP_CONTAINER, 'sh', '-c',
-         'find krogoth_gantry/migrations -mindepth 1 ! -name __init__.py -delete'])
+         'mkdir -p krogoth_gantry/migrations'
+         ' && touch krogoth_gantry/migrations/__init__.py'
+         ' && find krogoth_gantry/migrations -mindepth 1 ! -name __init__.py -delete'])
     django('makemigrations', 'krogoth_gantry')
     django('makemigrations')
     django('migrate', '--noinput')
