@@ -11,68 +11,175 @@ step and no cache to clear.
 
 ----
 
-## Krogoth Quickstart
+## Installing Krogoth
 
-Just three simple steps. *(Applies to any x86 or ARM machine that can run Docker.)*
+Krogoth runs in Docker, so the only things you install yourself are Docker, Git
+and Python 3. The installer does the rest. It takes about 10–20 minutes the
+first time, most of it spent downloading images and building the frontend.
 
-1. Install Docker
-2. Clone Krogoth
-3. Run the Krogoth installer
+**You need:**
+
+- A Linux, macOS or Windows machine (x86 or ARM) with about 5 GB of free disk space and 2 GB of RAM
+- Ports **80** and **443** free (no other web server running on the machine)
+- An internet connection while installing
 
 ### Step 1. Install Docker
 
-On Linux, install Docker Engine (see https://docs.docker.com/engine/install/):
+**Linux** (Ubuntu, Debian, Fedora, Raspberry Pi OS and most others): install
+Docker Engine with Docker's install script. For other ways to install it, see
+https://docs.docker.com/engine/install/.
 
 ```bash
 curl -fsSL https://get.docker.com | sudo sh
 ```
 
-On macOS or Windows, install Docker Desktop.
+**macOS or Windows:** download and install Docker Desktop from
+https://www.docker.com/products/docker-desktop/, then start it and wait until
+it says Docker is running. On Windows, let it use the WSL 2 backend when it asks.
 
-### Step 2. Clone
+Check that Docker works. It downloads a tiny test image and prints
+"Hello from Docker!":
 
 ```bash
-git clone https://github.com/MattAndrzejczuk/Django-Krogoth.git
+sudo docker run --rm hello-world
 ```
 
-### Step 3. Install
+(On macOS and Windows, leave out `sudo` in this and every later command.)
+
+### Step 2. Install Git and Python 3
+
+Most Linux systems and macOS already have both. Check:
+
+```bash
+git --version
+python3 --version
+```
+
+If either is missing:
+
+- **Ubuntu or Debian:** `sudo apt install git python3`
+- **Fedora:** `sudo dnf install git python3`
+- **macOS:** run `xcode-select --install`
+- **Windows:** install Git from https://git-scm.com/download/win and Python 3 from https://www.python.org/downloads/ (tick *Add python.exe to PATH*). Use `python` instead of `python3` in the commands below.
+
+### Step 3. Download Krogoth
+
+```bash
+git clone https://github.com/MattA9K/Django-Krogoth.git
+```
+
+On Windows, clone it like this instead, so Git keeps the Linux line endings
+that the container's scripts need:
+
+```bash
+git clone --config core.autocrlf=false https://github.com/MattA9K/Django-Krogoth.git
+```
+
+### Step 4. Run the installer
 
 ```bash
 cd Django-Krogoth/docker
 sudo python3 install_all_in_one.py
 ```
 
-The installer needs nothing but Docker. It:
+The installer:
 
 1. builds the Django image (`mattjawn/armprime`: Python 3.12, Django 5.2 LTS, uWSGI, nginx),
 2. starts PostgreSQL 17 (`armprime-postgres`) and Redis 7 (`armprime-redis`),
 3. builds the Angular frontend in a temporary Node 24 container (Node does not need to be installed),
 4. starts the site (`armprime`) on port 80, creates the database tables and loads the KApps,
-5. asks for a superuser (the account you sign in with to use the KApp Studio).
+5. asks you to create a superuser.
 
-Running it again replaces those three containers, **including the database**.
-Other Docker containers on the machine are not touched. Options:
+### Step 5. Create your admin account
 
-- `--skip-frontend` reuses the existing frontend build in `static/krogoth_frontend/`
-- `--no-superuser` skips the superuser prompt
+At the end the installer asks for a username, email address and password. This
+**superuser** is the account you sign in with to edit the site in the KApp
+Studio and to use the Django admin at `/admin_a9k/`. If you skipped it, or want
+another one later:
+
+```bash
+sudo docker exec -it armprime ./manage.py createsuperuser
+```
+
+### Step 6. Open the site
+
+Go to http://localhost/ on the same machine, or `http://<the machine's address>/`
+from another computer on the network. Sign in with the superuser from step 5.
+
+![alt text](https://raw.githubusercontent.com/MattAndrzejczuk/Django-Krogoth/master/krogoth.png)
+
+To check that all three containers are running:
+
+```bash
+sudo docker ps --filter name=armprime
+```
+
+### Step 7 (optional). Turn on HTTPS
+
+Put your certificate and its private key in `docker/app/` as `ssl.crt` and
+`ssl.key`, then run the installer again (step 4). nginx then serves the site on
+port 443 and redirects port 80 to HTTPS. Running the installer again
+**replaces the database**, so do this before you add content, or copy the two
+files into the running container instead:
+
+```bash
+sudo docker cp docker/app/ssl.crt armprime:/usr/src/ssl.crt
+sudo docker cp docker/app/ssl.key armprime:/usr/src/ssl.key
+sudo docker restart armprime
+```
+
+### Before you put Krogoth on the internet
+
+Out of the box, Krogoth is set up for development. Before other people can
+reach it, edit `jawn/settings.py`:
+
+- Set `SECRET_KEY` to a new random value. The one in the repository is public. You can generate one with
+  `sudo docker exec armprime python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`.
+- Set `DEBUG = False`, so error pages don't show your settings.
+- Set `ALLOWED_HOSTS` to your domain names, for example `['example.com', 'www.example.com']`.
+- If you serve HTTPS, set `CSRF_TRUSTED_ORIGINS` to your site's addresses, for example `['https://example.com', 'https://www.example.com']`. Without it, signing in to the Django admin over HTTPS fails.
+- Set `KROGOTH_ALLOW_REGISTRATION = False` if visitors should not be able to create accounts.
+
+Then restart the site with `sudo docker restart armprime`.
 
 PostgreSQL (port 8091) and Redis (port 7070) only accept connections from the
 machine itself. To reach the database from another computer, use an SSH tunnel:
 `ssh -L 8091:127.0.0.1:8091 user@server`.
 
-----
+### Everyday commands
 
-## You're Now Live
-
-Navigate to `http://localhost/` (or the machine's address).
-
-![alt text](https://raw.githubusercontent.com/MattAndrzejczuk/Django-Krogoth/master/krogoth.png)
-
-If you skipped the superuser prompt, create one with:
+The containers don't start on their own after the machine reboots. Start them with:
 
 ```bash
-sudo docker exec -it armprime ./manage.py createsuperuser
+sudo docker start armprime-postgres armprime-redis armprime
 ```
+
+| Task | Command |
+| --- | --- |
+| Stop Krogoth | `sudo docker stop armprime armprime-redis armprime-postgres` |
+| Restart the site (after changing Python code or settings) | `sudo docker restart armprime` |
+| Show the site's logs | `sudo docker logs --tail 100 armprime` |
+| Open a shell in the site's container | `sudo docker exec -it armprime bash` |
+
+### Reinstalling
+
+Running the installer again replaces the three Krogoth containers, **including
+the database**. Other Docker containers on the machine are not touched.
+Options:
+
+- `--skip-frontend` reuses the existing frontend build in `static/krogoth_frontend/` (much faster)
+- `--no-superuser` skips the superuser prompt
+
+### Troubleshooting
+
+- **"Cannot connect to the Docker daemon" or "permission denied":** run the installer with `sudo` on Linux. On macOS and Windows, start Docker Desktop first.
+- **"port is already allocated" or "address already in use" on port 80 or 443:** another web server (often Apache or nginx) is running. Stop it, for example `sudo systemctl stop apache2 nginx`, and run the installer again.
+- **A download fails part way:** run the installer again. It retries downloads and starts over cleanly.
+- **The site doesn't answer at the end:** look at `sudo docker logs armprime`. The site can need another minute after the installer finishes.
+
+----
+
+## Using Krogoth
 
 ### Edit the site in the KApp Studio
 
