@@ -31,7 +31,7 @@ class CollectStatic(APIView):
 
 
 class CompileMVCsToStatic(APIView):
-    # permission_classes = (IsAdminUser, )
+    permission_classes = (IsAdminUser,)
     def get(self, request, format=None):
         masters = KrogothGantryMasterViewController.objects.filter(is_enabled=True)
         for master in masters:

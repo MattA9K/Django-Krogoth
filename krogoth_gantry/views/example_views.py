@@ -2,6 +2,7 @@
 # VIEW
 from rest_framework import viewsets
 from rest_framework.permissions import AllowAny
+from krogoth_gantry.permissions import IsAdminOrReadOnly
 from krogoth_gantry.models.example_models import Fruit, TextLabel, Manufacturer, Car, Topping, Pizza, Hotel, Occupant, \
     BasicImageUpload, BasicFileUpload
 from krogoth_gantry.functions.example_serializers import FruitSerializer, TextLabelSerializer, ManufacturerSerializer, CarSerializer, \
@@ -50,10 +51,12 @@ class OccupantViewSet(viewsets.ModelViewSet):
 class BasicImageUploadViewSet(viewsets.ModelViewSet):
     queryset = BasicImageUpload.objects.all()
     serializer_class = BasicImageUploadSerializer
-    permission_classes = (AllowAny,)
+    # Uploaded files are served from /media on this site: only staff may upload.
+    permission_classes = (IsAdminOrReadOnly,)
 
 class BasicFileUploadViewSet(viewsets.ModelViewSet):
     queryset = BasicFileUpload.objects.all()
     serializer_class = BasicFileUploadSerializer
-    permission_classes = (AllowAny,)
+    # Uploaded files are served from /media on this site: only staff may upload.
+    permission_classes = (IsAdminOrReadOnly,)
 

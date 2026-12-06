@@ -1,3 +1,4 @@
+from rest_framework.permissions import IsAdminUser
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from krogoth_gantry.models.gantry_models import KrogothGantrySlaveViewController, KrogothGantryMasterViewController
@@ -5,6 +6,9 @@ from krogoth_gantry.models.gantry_models import KrogothGantrySlaveViewController
 
 
 class MasterViewControllerEditorListView(APIView):
+    # Reads and replaces KApp source code: staff only.
+    permission_classes = (IsAdminUser,)
+
     def get(self, request, format=None):
         query = KrogothGantryMasterViewController.objects.all()
         list = []
@@ -21,6 +25,9 @@ class MasterViewControllerEditorListView(APIView):
         return Response(list)
 
 class MasterViewControllerEditorDetailView(APIView):
+    # Reads and replaces KApp source code: staff only.
+    permission_classes = (IsAdminUser,)
+
     def get(self, request, format=None):
         query = KrogothGantryMasterViewController.objects.get(id=int(request.GET['id']))
         jsonobj = {}
@@ -52,6 +59,9 @@ class MasterViewControllerEditorDetailView(APIView):
 
 
 class SlaveViewControllerEditorListView(APIView):
+    # Reads and replaces KApp source code: staff only.
+    permission_classes = (IsAdminUser,)
+
     def get(self, request, format=None):
         query = KrogothGantryMasterViewController.objects.get(id=int(request.GET['master_id'])).djangular_slave_vc.all()
         list = []
@@ -64,6 +74,9 @@ class SlaveViewControllerEditorListView(APIView):
         return Response(list)
 
 class SlaveViewControllerEditorDetailView(APIView):
+    # Reads and replaces KApp source code: staff only.
+    permission_classes = (IsAdminUser,)
+
     def get(self, request, format=None):
         query = KrogothGantrySlaveViewController.objects.get(id=int(request.GET['id']))
         jsonobj = {}

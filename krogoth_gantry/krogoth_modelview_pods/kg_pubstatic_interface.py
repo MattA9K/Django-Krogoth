@@ -7,6 +7,8 @@ from django.utils import timezone
 
 from rest_framework.views import APIView
 from rest_framework import authentication, permissions
+from rest_framework.decorators import permission_classes as _permission_classes
+from krogoth_gantry.permissions import IsAdminOrReadOnly
 from django.shortcuts import render
 from rest_framework.renderers import JSONRenderer, TemplateHTMLRenderer
 from rest_framework.response import Response
@@ -158,7 +160,7 @@ class AdminEditorCSS(APIView):
         blocks the document from being loaded even with URL
 
     """
-    permission_classes = (permissions.AllowAny,)
+    permission_classes = (IsAdminOrReadOnly,)
     def get(self, request, name):
         """
         Required arguments:
@@ -257,7 +259,7 @@ class AdminEditorTextDocument(APIView):
         AdminEditorTextDocument.as_view()),
     """
 
-    permission_classes = (permissions.AllowAny,)
+    permission_classes = (IsAdminOrReadOnly,)
     def get(self, request, name):
         """
         Required arguments:
@@ -346,6 +348,7 @@ def api_index(request):
 import os, codecs
 
 @api_view(['GET'])
+@_permission_classes([permissions.IsAdminUser])
 def save_sqldb_to_filesystem_css(request, unique_id):
     """
 
@@ -372,6 +375,7 @@ def save_sqldb_to_filesystem_css(request, unique_id):
 
 
 @api_view(['GET'])
+@_permission_classes([permissions.IsAdminUser])
 def save_filesystem_to_sqldb_css(request, unique_id):
     """
 

@@ -24,11 +24,15 @@ import inspect
 from krogoth_gantry.models.krogoth_manager import DataVisitorTracking, DataVisitorMeta, DataServerEvents
 
 
+from krogoth_gantry.permissions import IsAdminOrReadOnly
+
+
 class AKFoundationViewSet(ModelViewSet):
     # permission_classes = [IsAdminUser]
     queryset = AKFoundationAbstract.objects.all().order_by('last_name')
     serializer_class = AKFoundationSerializer
-    permission_classes = (AllowAny,)
+    # The foundation is JavaScript served to every visitor: only staff may change it.
+    permission_classes = (IsAdminOrReadOnly,)
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ('unique_name', 'first_name', 'last_name', 'ext',)
 

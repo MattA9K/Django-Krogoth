@@ -165,7 +165,12 @@ class LoadFileAsBase64View(APIView):
 
         name = request.GET['name']
 
-        path = BASE_DIR + '/static/styles/fancy_bgs/' + name
+        # Only files inside fancy_bgs: "../" or an absolute name must not reach
+        # the rest of the server (settings.py, /proc/self/environ, ...).
+        folder = os.path.realpath(os.path.join(BASE_DIR, 'static', 'styles', 'fancy_bgs'))
+        path = os.path.realpath(os.path.join(folder, name))
+        if os.path.commonpath([folder, path]) != folder:
+            return HttpResponse('Not found.', content_type='text/plain', status=404)
         if os.path.isfile(path) == True:
             with open(path, "rb") as image_file:
                 encoded_string = base64.b64encode(image_file.read())

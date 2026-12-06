@@ -5,12 +5,13 @@ from rest_framework.views import APIView
 from rest_framework import authentication, permissions
 from rest_framework.response import Response
 from datetime import datetime
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from django.http import HttpResponse
 import os, codecs
 
 
-DEBUG_AUTH_BYPASS = True
+# Never True on a reachable server: it let anyone edit and write these documents.
+DEBUG_AUTH_BYPASS = False
 # if jawn.settings.debug == True:
 #     print('\033[103m WARNING - DEBUG_AUTH_BYPASS IS ENABLED')
 #     print('\033[41m ')
@@ -165,6 +166,7 @@ def load_static_text_readonly(request, filename):
 
 
 @api_view(['GET'])
+@permission_classes([permissions.IsAdminUser])
 def get_uncommitted_docs(request):
     """
     Get all uncommitted docs which are in SQL, but are  not yet physically saved to the HDD at the
@@ -212,7 +214,7 @@ class AdminEditorTextDetail(APIView):
         blocks the document from being loaded even with URL
 
     """
-    permission_classes = (permissions.AllowAny,)
+    permission_classes = (permissions.IsAdminUser,)
 
 
 
@@ -272,10 +274,7 @@ class AdminEditorText(APIView):
         blocks the document from being loaded even with URL
 
     """
-    if not DEBUG_AUTH_BYPASS:
-        permission_classes = (permissions.IsAdminUser,)
-    else:
-        permission_classes = (permissions.AllowAny,)
+    permission_classes = (permissions.IsAdminUser,)
 
     def patch(self, request, name):
         """Required arguments:
@@ -299,6 +298,7 @@ class AdminEditorText(APIView):
 
 
 @api_view(['GET'])
+@permission_classes([permissions.IsAdminUser])
 def save_sqldb_to_filesystem_text(request, file_name):
     """
 
@@ -335,6 +335,7 @@ def save_sqldb_to_filesystem_text(request, file_name):
 
 # TAKE SPECIFIC HTML/JS/CSS FROM FILESYSTEM, SAVE TO SQL
 @api_view(['GET'])
+@permission_classes([permissions.IsAdminUser])
 def save_filesystem_to_sqldb_text(request, file_name):
     """
 
@@ -385,6 +386,7 @@ from .filesystem_to_db import KSI_Processor
 
 # TAKE ALL HTML/JS/CSS FROM FILESYSTEM, SAVE TO SQL
 @api_view(['GET', 'POST'])
+@permission_classes([permissions.IsAdminUser])
 def saveall_filesystem_to_sqldb_text(request):
     """
 
